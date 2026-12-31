@@ -1,17 +1,31 @@
-**/.pbi/localSettings.json
-**/.pbi/cache.abf
-
 # secrets
 .env
-# données, modèles entraînés et gros fichiers
-*.pbix
-*.abf
+.env.*
+!.env.example
+# notes locales qui contiennent le mot de passe MySQL
+NOTES_POWERBI_LOCAL.md
+validation.sql
+# données
+*.csv
+*.tsv
 *.parquet
-*.joblib
-*.zip
+*.xlsx
 *.sql.gz
 ml/data/
-# temporaires
+# modèles entraînés
+*.joblib
+*.pkl
+*.onnx
+# Power BI
+*.pbix
+*.abf
+**/.pbi/localSettings.json
+# archives et temporaires
+*.zip
+*.7z
+*.rar
 __pycache__/
+*.pyc
+.ipynb_checkpoints/
 *.tmp
 ~$*
