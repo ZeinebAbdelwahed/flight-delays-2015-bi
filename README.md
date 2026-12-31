@@ -33,6 +33,7 @@ flowchart LR
 
 ## Démo en ligne
 
+- [Application Streamlit](https://flight-delays-2015-bi-6sujzx9knvnrtxtr2zmjjx.streamlit.app/) : prédiction du risque de retard, tableau de bord et rapport Power BI intégré. Après une période sans visite, elle peut demander un clic pour se réveiller.
 - [Dashboard Power BI complet](https://app.powerbi.com/view?r=eyJrIjoiNTYyNzBmOTQtZWQwYS00NDUzLThkMDctZWNiYTQ3ZjNiNTQ2IiwidCI6ImE2MmVlN2M0LWVkMmQtNDk5MS1iNGI4LTMxMjBlODMzM2UxMSJ9) : les 7 pages, à parcourir avec les boutons en haut du rapport.
 
 ## Tableau de bord

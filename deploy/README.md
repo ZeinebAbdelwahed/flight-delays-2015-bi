@@ -1,5 +1,7 @@
 # Application en ligne
 
+En ligne : https://flight-delays-2015-bi-6sujzx9knvnrtxtr2zmjjx.streamlit.app/
+
 Application Streamlit en trois onglets :
 
 - **Prédiction** : choisir un vol et obtenir sa probabilité de retard (15 min ou plus) et sa classe de risque ;
@@ -47,7 +49,7 @@ Un commit suivi d'un push suffit ensuite : l'application en ligne se met à jour
 ## Déployer sur Streamlit Community Cloud
 
 1. Aller sur https://share.streamlit.io et se connecter avec le compte GitHub propriétaire du dépôt.
-2. Autoriser l'accès aux dépôts **privés** quand Streamlit le demande.
+2. Autoriser l'accès au dépôt quand Streamlit le demande.
 3. Cliquer sur **Create app**, puis choisir l'option indiquant que l'application existe déjà.
 4. Remplir :
    - Repository : `ZeinebAbdelwahed/flight-delays-2015-bi`
@@ -58,7 +60,7 @@ Un commit suivi d'un push suffit ensuite : l'application en ligne se met à jour
 
 ### Qui peut voir l'application ?
 
-Comme le dépôt est privé, l'application est privée elle aussi : seules les personnes invitées par e-mail (bouton **Share**) peuvent l'ouvrir. On peut la rendre publique dans ses réglages de partage : le code reste alors privé, mais toute personne ayant le lien voit l'application. Une seule application privée est permise à la fois.
+Le dépôt et l'application sont publics : toute personne ayant le lien peut l'ouvrir. L'accès se règle dans les paramètres de partage de l'application.
 
 ### Mémoire
 
