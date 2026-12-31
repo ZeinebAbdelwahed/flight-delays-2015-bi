@@ -161,8 +161,12 @@ $Z="'Facteurs de risque'"; $TI="'flights_dw dim_time'"; $AI="'flights_dw dim_air
 $fr=Set-CalcTable 'Facteurs de risque' ("UNION(SELECTCOLUMNS(DISTINCT($TI[period]), ""Facteur"", ""Moment de la journée"", ""Segment"", $TI[period]), SELECTCOLUMNS(CALCULATETABLE(DISTINCT($AI[airline_name]), $AI[airline_key] <> 0), ""Facteur"", ""Compagnie"", ""Segment"", $AI[airline_name]), " +
   "SELECTCOLUMNS(DISTINCT($D[month_name]), ""Facteur"", ""Mois"", ""Segment"", $D[month_name]), SELECTCOLUMNS(DISTINCT($D[day_name]), ""Facteur"", ""Jour de la semaine"", ""Segment"", $D[day_name]))") @(@('Facteur','String',$false),@('Segment','String',$false)) 'Segments comparés à la moyenne : moment de la journée, compagnie, mois, jour de la semaine'
 $pick={param($m) "SWITCH(f, ""Moment de la journée"", CALCULATE([$m], KEEPFILTERS($TI[period] = v)), ""Compagnie"", CALCULATE([$m], KEEPFILTERS($AI[airline_name] = v)), ""Mois"", CALCULATE([$m], KEEPFILTERS($D[month_name] = v)), ""Jour de la semaine"", CALCULATE([$m], KEEPFILTERS($D[day_name] = v)))"}
-Set-Meas 'Indice de risque' ("VAR f = SELECTEDVALUE($Z[Facteur]) VAR v = SELECTEDVALUE($Z[Segment]) VAR vols = " + (& $pick 'Vols programmés') + " VAR taux = " + (& $pick 'Delay Rate %') + " RETURN IF(vols >= 0.01 * [Vols programmés] && vols < [Vols programmés], DIVIDE(taux, [Delay Rate %]))") '0.00' 'Taux de retard BTS du segment / taux de retard BTS global (de la sélection si un filtre est actif). Segments d''au moins 1 % des vols programmés' $g
-Set-Meas 'Couleur indice de risque' 'IF([Indice de risque] > 1, "#C00000", "#1F3A5F")' $null 'Rouge au-dessus de la moyenne' $g
+$seg="VAR f = SELECTEDVALUE($Z[Facteur]) VAR v = SELECTEDVALUE($Z[Segment]) RETURN "
+Set-Meas 'Vols du groupe' ($seg + (& $pick 'Vols programmés')) '#,0' 'Vols programmés du segment' $g
+Set-Meas 'Taux de retard du groupe' ($seg + (& $pick 'Delay Rate %')) $p 'Taux de retard BTS du segment (vols programmés)' $g
+Set-Meas 'Indice de risque' 'IF([Vols du groupe] >= 0.01 * [Vols programmés] && [Vols du groupe] < [Vols programmés], DIVIDE([Taux de retard du groupe], [Delay Rate %]))' '0.00' 'Taux de retard BTS du segment / taux de retard BTS global (de la sélection si un filtre est actif). Segments d''au moins 1 % des vols programmés' $g
+Set-Meas 'Surplus de risque' 'IF([Indice de risque] > 1, [Indice de risque] - 1)' '+0 %;-0 %;0 %' 'Risque de retard en plus par rapport à la moyenne de la sélection (indice - 1), vide si le segment n''est pas au-dessus de la moyenne' $g
+$old=$fact.Measures.Find('Couleur indice de risque'); if($old){[void]$fact.Measures.Remove($old)}  # colours now show the type of factor
 # --- Risque de retard: predictions of ml/integrate.py (Oct-Dec), one row per flight; the real outcome comes from the flights table
 $PT='flights_dw fact_delay_prediction'; $P1="'$PT'"; $pred=$model.Tables.Find($PT); $loadPred=$false
 if(-not $pred){

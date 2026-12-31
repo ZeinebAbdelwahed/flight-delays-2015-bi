@@ -626,17 +626,32 @@ table 'flights_dw fact_flight_performance'
 		lineageTag: 5a02809d-10ad-465c-bf2d-c7321b482942
 
 	/// Taux de retard BTS du segment / taux de retard BTS global (de la sélection si un filtre est actif). Segments d'au moins 1 % des vols programmés
-	measure 'Indice de risque' = VAR f = SELECTEDVALUE('Facteurs de risque'[Facteur]) VAR v = SELECTEDVALUE('Facteurs de risque'[Segment]) VAR vols = SWITCH(f, "Moment de la journée", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_time'[period] = v)), "Compagnie", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_airline'[airline_name] = v)), "Mois", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_date'[month_name] = v)), "Jour de la semaine", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_date'[day_name] = v))) VAR taux = SWITCH(f, "Moment de la journée", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_time'[period] = v)), "Compagnie", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_airline'[airline_name] = v)), "Mois", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_date'[month_name] = v)), "Jour de la semaine", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_date'[day_name] = v))) RETURN IF(vols >= 0.01 * [Vols programmés] && vols < [Vols programmés], DIVIDE(taux, [Delay Rate %]))
+	measure 'Indice de risque' = IF([Vols du groupe] >= 0.01 * [Vols programmés] && [Vols du groupe] < [Vols programmés], DIVIDE([Taux de retard du groupe], [Delay Rate %]))
 		dataType: double
 		formatString: 0.00
 		displayFolder: Indice de risque
 		lineageTag: 7b5c6187-ddf3-417d-a9d5-368db09cf9f7
 
-	/// Rouge au-dessus de la moyenne
-	measure 'Couleur indice de risque' = IF([Indice de risque] > 1, "#C00000", "#1F3A5F")
-		dataType: string
+	/// Vols programmés du segment
+	measure 'Vols du groupe' = VAR f = SELECTEDVALUE('Facteurs de risque'[Facteur]) VAR v = SELECTEDVALUE('Facteurs de risque'[Segment]) RETURN SWITCH(f, "Moment de la journée", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_time'[period] = v)), "Compagnie", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_airline'[airline_name] = v)), "Mois", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_date'[month_name] = v)), "Jour de la semaine", CALCULATE([Vols programmés], KEEPFILTERS('flights_dw dim_date'[day_name] = v)))
+		dataType: int64
+		formatString: #,0
 		displayFolder: Indice de risque
-		lineageTag: 9c72cc97-22c1-4044-888a-3612cf8193ab
+		lineageTag: 085821a8-1108-4b40-ab46-0a0fd2fd6764
+
+	/// Taux de retard BTS du segment (vols programmés)
+	measure 'Taux de retard du groupe' = VAR f = SELECTEDVALUE('Facteurs de risque'[Facteur]) VAR v = SELECTEDVALUE('Facteurs de risque'[Segment]) RETURN SWITCH(f, "Moment de la journée", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_time'[period] = v)), "Compagnie", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_airline'[airline_name] = v)), "Mois", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_date'[month_name] = v)), "Jour de la semaine", CALCULATE([Delay Rate %], KEEPFILTERS('flights_dw dim_date'[day_name] = v)))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Indice de risque
+		lineageTag: d2aec7f9-e71b-4fab-953a-66a001849b09
+
+	/// Risque de retard en plus par rapport à la moyenne de la sélection (indice - 1), vide si le segment n'est pas au-dessus de la moyenne
+	measure 'Surplus de risque' = IF([Indice de risque] > 1, [Indice de risque] - 1)
+		dataType: double
+		formatString: +0 %;-0 %;0 %
+		displayFolder: Indice de risque
+		lineageTag: 3f613aba-d3ca-47a4-aee1-e6a3ba169984
 
 	column date_key
 		dataType: int64

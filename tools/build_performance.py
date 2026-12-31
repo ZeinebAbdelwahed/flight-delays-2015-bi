@@ -43,17 +43,17 @@ srcf = lambda k, a, c: {k: {"Expression": {"SourceRef": {"Source": a}}, "Propert
 worst = [{"name": "v2diagworstsegments0", "field": fld("Column", FA, "Segment"), "type": "TopN",
           "filter": {"Version": 2, "From": [
               {"Name": "subquery", "Type": 2, "Expression": {"Subquery": {"Query": {"Version": 2, "From": [{"Name": "z", "Entity": FA, "Type": 0}, {"Name": "f", "Entity": F, "Type": 0}],
-                  "Select": [{**srcf("Column", "z", "Segment"), "Name": "field"}], "OrderBy": [{"Direction": 2, "Expression": srcf("Measure", "f", "Indice de risque")}], "Top": 10}}}},
+                  "Select": [{**srcf("Column", "z", "Segment"), "Name": "field"}], "OrderBy": [{"Direction": 2, "Expression": srcf("Measure", "f", "Surplus de risque")}], "Top": 10}}}},
               {"Name": "z", "Entity": FA, "Type": 0}],
               "Where": [{"Condition": {"In": {"Expressions": [srcf("Column", "z", "Segment")], "Table": {"SourceRef": {"Source": "subquery"}}}}}]}}]
-items.append(visual("v2diag000riskindex00", "columnChart", (1134, LOW, 764, H), 1300,
-    {"Category": [C(FA, "Segment")], "Y": [M("Indice de risque")]},
-    {"categoryAxis": [props(show=True, innerPadding=25.0, fontSize=9.0, **noax)], "valueAxis": [props(show=False, gridlineShow=False, start=0.0, **noax)],
-     "labels": [props(show=True, fontSize=10.0, bold=True, labelPrecision=2, labelPosition="OutsideEnd", color=NAVY)],
-     "dataPoint": [props(fill=RED), {"properties": {"fill": color(mexpr("Couleur indice de risque"))}, "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}],
-     "y1AxisReferenceLine": [props({"id": "1"}, show=True, displayName="moyenne", value=1.0, lineColor=NAVY, style="dashed", transparency=0.0, position="front",
-                                   dataLabelShow=True, dataLabelText="Name", dataLabelColor=NAVY, dataLabelHorizontalPosition="right", dataLabelBackgroundShow=True, dataLabelBackgroundColor="#FFFFFF", dataLabelBackgroundTransparency=0.0, dataLabelVerticalPosition="under")]},
-    head("Quels facteurs augmentent le risque de retard ?", "1,5 = 50 % de risque en plus que la moyenne"), sort=(fld("Measure", F, "Indice de risque"), "Descending"), filters=worst))
+FACTORS = {"Compagnie": NAVY, "Moment de la journée": "#E8742A", "Mois": "#A6A6A6", "Jour de la semaine": "#4A90C2"}
+items.append(visual("v2diag000riskindex00", "barChart", (1134, LOW, 764, H), 1300,
+    {"Category": [C(FA, "Segment")], "Series": [C(FA, "Facteur", "Type de facteur")], "Y": [M("Surplus de risque")],
+     "Tooltips": [M("Taux de retard du groupe"), M("Delay Rate %", "Taux de retard moyen"), M("Vols du groupe", "Nombre de vols")]},
+    {"dataPoint": cause_fills(FA, "Facteur", FACTORS), "legend": [props(show=True, position="Top", showTitle=False, fontSize=9.0)],
+     "categoryAxis": [props(show=True, innerPadding=25.0, fontSize=10.0, maxMarginFactor=35, **noax)], "valueAxis": [props(show=False, gridlineShow=False, start=0.0, **noax)],
+     "labels": [props(show=False)], "totals": [props(show=True, color=NAVY, bold=True, fontSize=10.0)]},
+    head("Quels facteurs augmentent le risque de retard ?", "risque de retard en plus par rapport à la moyenne de la sélection"), sort=(fld("Measure", F, "Surplus de risque"), "Descending"), filters=worst))
 # Histogram (Diagnostic), treemap (Compagnies)
 tr = lambda v: {"data": [{"scopeId": {"Comparison": {"ComparisonKind": 0, "Left": fld("Column", F, "Tranche retard"), "Right": {"Literal": {"Value": f"'{v}'"}}}}}]}
 every = lambda m=None: {"data": [{"dataViewWildcard": {"matchingOption": 1}}], **({"metadata": m} if m else {})}
