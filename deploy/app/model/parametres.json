@@ -1,0 +1,27 @@
+{
+  "version": "1.2.0",
+  "variables": [
+    "day_of_week",
+    "hour",
+    "period",
+    "airline_key",
+    "origin_key",
+    "dest_key",
+    "distance",
+    "scheduled_time",
+    "rate_route",
+    "rate_origin",
+    "rate_hour"
+  ],
+  "poids": 4.142294953332288,
+  "a": 0.8484198397496173,
+  "b": -0.49225238762305956,
+  "seuil_moyen": 0.167,
+  "seuil_eleve": 0.25,
+  "taux_par_defaut": {
+    "rate_route": 0.19446569681167603,
+    "rate_origin": 0.19446569681167603,
+    "rate_hour": 0.19446569681167603
+  },
+  "retard_moyen": 0.19446570239071645
+}

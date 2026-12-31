@@ -29,3 +29,17 @@ __pycache__/
 .ipynb_checkpoints/
 *.tmp
 ~$*
+# application en ligne : seuls ces fichiers précis sont autorisés
+deploy/app/model/*
+!deploy/app/model/lgbm.txt
+!deploy/app/model/taux_historiques.parquet
+!deploy/app/model/parametres.json
+deploy/app/data/*
+!deploy/app/data/compagnies.parquet
+!deploy/app/data/aeroports.parquet
+!deploy/app/data/heures.parquet
+!deploy/app/data/vols.parquet
+!deploy/app/data/annulations.parquet
+!deploy/app/data/causes.parquet
+!deploy/app/data/risque.parquet
+!deploy/app/data/routes.parquet

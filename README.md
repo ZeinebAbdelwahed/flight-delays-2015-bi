@@ -77,6 +77,14 @@ Prédictions du modèle comparées au retard observé, octobre à décembre.
 
 ![Page Risque de retard](captures_rapport/7_risque_de_retard.png)
 
+## Application en ligne
+
+Une application Streamlit reprend l'essentiel, sans MySQL ni Power BI.
+
+![Onglet Prédiction](captures_rapport/8_app_prediction.png)
+
+![Onglet Tableau de bord](captures_rapport/9_app_tableau_de_bord.png)
+
 ## Organisation des dossiers
 
 | Dossier ou fichier | Contenu |
@@ -86,12 +94,13 @@ Prédictions du modèle comparées au retard observé, octobre à décembre.
 | `Flights_Performance.SemanticModel/` | modèle : tables, relations et mesures DAX (format TMDL) |
 | `captures_rapport/` | captures des 7 pages |
 | `tools/` | scripts qui génèrent les pages et le modèle, et contrôlent le projet |
+| `deploy/` | application en ligne Streamlit : prédiction du risque et tableau de bord ([mode d'emploi](deploy/README.md)) |
 | `ml/` | module de machine learning : scripts, tests, figures et résultats |
 | `ml/README.md` | démarche CRISP-DM, choix, limites et mode d'emploi détaillé |
 | `ml/resultats.md` | évaluation complète des modèles |
 | `ml/archives/` | résultats des versions précédentes du modèle |
 
-Les données, les modèles entraînés et les fichiers `.pbix` ne sont pas dans ce dépôt. Les jobs Talend n'y sont pas encore.
+Les données, les modèles entraînés et les fichiers `.pbix` ne sont pas dans ce dépôt, sauf le modèle final et les petits résumés utilisés par l'application en ligne. Les jobs Talend n'y sont pas encore.
 
 ## Lancer le projet
 
