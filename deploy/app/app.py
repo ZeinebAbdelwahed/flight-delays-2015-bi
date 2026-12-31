@@ -3,8 +3,10 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 from prediction import PERIODS, Predictor
 
+POWERBI_URL = "https://app.powerbi.com/view?r=eyJrIjoiNTYyNzBmOTQtZWQwYS00NDUzLThkMDctZWNiYTQ3ZjNiNTQ2IiwidCI6ImE2MmVlN2M0LWVkMmQtNDk5MS1iNGI4LTMxMjBlODMzM2UxMSJ9"
 DATA = Path(__file__).resolve().parent / "data"
 NAVY, RED, ORANGE, GREY, BLUE, TEXT = "#1F3A5F", "#C00000", "#E8742A", "#A6A6A6", "#4A90C2", "#263B59"
 CAUSES = {"Avion en retard": NAVY, "Compagnie": RED, "Système aérien": ORANGE, "Autres": GREY}
@@ -121,6 +123,14 @@ def dashboard_tab():
         f.update_yaxes(rangemode="tozero", showticklabels=False)
         show(f, "Le risque prédit correspond-il au retard observé ?", f"{nb(g.vols.sum())} vols, {'octobre à décembre' if m == 'Tous' else m.lower()}, jamais vus par le modèle", 360, legend=True, barmode="group")
 
-one, two = st.tabs(["Prédiction", "Tableau de bord"])
+def powerbi_tab():
+    left, right = st.columns([4, 1], vertical_alignment="center")
+    left.markdown("##### Dashboard Power BI")
+    left.markdown("Le rapport complet, en 7 pages. Pour changer de page, utilisez les boutons en haut du rapport.")
+    right.link_button("Ouvrir en plein écran", POWERBI_URL, use_container_width=True)
+    components.iframe(POWERBI_URL, height=750)  # page 16:9 et barre du bas de Power BI
+
+one, two, three = st.tabs(["Prédiction", "Tableau de bord", "Dashboard Power BI"])
 with one: prediction_tab()
 with two: dashboard_tab()
+with three: powerbi_tab()

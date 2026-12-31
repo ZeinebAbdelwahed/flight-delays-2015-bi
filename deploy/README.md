@@ -1,9 +1,10 @@
 # Application en ligne
 
-Application Streamlit en deux onglets :
+Application Streamlit en trois onglets :
 
 - **Prédiction** : choisir un vol et obtenir sa probabilité de retard (15 min ou plus) et sa classe de risque ;
-- **Tableau de bord** : chiffres clés, ponctualité, causes, annulations, risque prédit et retard observé, avec filtres Compagnie et Mois.
+- **Tableau de bord** : chiffres clés, ponctualité, causes, annulations, risque prédit et retard observé, avec filtres Compagnie et Mois ;
+- **Dashboard Power BI** : le rapport complet publié sur le web, intégré dans la page. Son lien est la constante `POWERBI_URL` en haut de `app/app.py`.
 
 Elle ne se connecte jamais à MySQL et n'a besoin d'aucun mot de passe : elle lit seulement `app/model/` et `app/data/`.
 

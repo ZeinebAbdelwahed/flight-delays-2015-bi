@@ -31,6 +31,10 @@ flowchart LR
 - **Python** entraîne le modèle et écrit ses prédictions dans l'entrepôt.
 - **Power BI** lit l'entrepôt. Le tableau de bord compte 7 pages : Général, Compagnies, Diagnostic, Retards, Annulations, Routes et Risque de retard.
 
+## Démo en ligne
+
+- [Dashboard Power BI complet](https://app.powerbi.com/view?r=eyJrIjoiNTYyNzBmOTQtZWQwYS00NDUzLThkMDctZWNiYTQ3ZjNiNTQ2IiwidCI6ImE2MmVlN2M0LWVkMmQtNDk5MS1iNGI4LTMxMjBlODMzM2UxMSJ9) : les 7 pages, à parcourir avec les boutons en haut du rapport.
+
 ## Tableau de bord
 
 Captures sans filtre, année 2015 entière, sauf la dernière page (octobre à décembre).
