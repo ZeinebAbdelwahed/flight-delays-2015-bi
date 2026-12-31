@@ -1,0 +1,176 @@
+relationship 363d831e-d8ea-4dd2-8b35-1a928e9719cc
+	fromColumn: 'flights_dw fact_cancellations'.aircraft_key
+	toColumn: 'flights_dw dim_aircraft'.aircraft_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 0602bceb-f032-411e-b2f8-83026e0b4fb8
+	fromColumn: 'flights_dw fact_cancellations'.airline_key
+	toColumn: 'flights_dw dim_airline'.airline_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 3b3c02bf-145e-41ba-908d-29fd53d91853
+	isActive: false
+	fromColumn: 'flights_dw fact_cancellations'.dest_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 7e04f804-0470-44e0-ac48-2b10b44521be
+	fromColumn: 'flights_dw fact_cancellations'.origin_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 3a42101a-e551-4637-baa0-c36d818f463c
+	fromColumn: 'flights_dw fact_cancellations'.cancel_reason_key
+	toColumn: 'flights_dw dim_cancel_reason'.cancel_reason_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 5a52d2af-392d-4f0b-990e-3421ab80e5cf
+	fromColumn: 'flights_dw fact_cancellations'.date_key
+	toColumn: 'flights_dw dim_date'.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship c341eaf2-742c-49e8-bbf8-95b78f6f4af9
+	fromColumn: 'flights_dw fact_cancellations'.scheduled_dep_time_key
+	toColumn: 'flights_dw dim_time'.time_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship a5c4cea6-d795-4327-a4c0-280cd9b38452
+	fromColumn: 'flights_dw fact_delay_causes'.aircraft_key
+	toColumn: 'flights_dw dim_aircraft'.aircraft_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship d5ca9cee-95a5-4948-b350-f989e526ec05
+	fromColumn: 'flights_dw fact_delay_causes'.airline_key
+	toColumn: 'flights_dw dim_airline'.airline_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship baa0c063-0e75-40a1-9961-71294aa4d25e
+	isActive: false
+	fromColumn: 'flights_dw fact_delay_causes'.dest_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship bb3f35ce-7ab5-4293-adda-7a4308932bef
+	fromColumn: 'flights_dw fact_delay_causes'.origin_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 8cd631ed-1079-4e9d-acc3-5ed866c87dd0
+	fromColumn: 'flights_dw fact_delay_causes'.date_key
+	toColumn: 'flights_dw dim_date'.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship b195e775-4995-497f-8e6b-a5b6876339c2
+	fromColumn: 'flights_dw fact_delay_causes'.delay_cause_key
+	toColumn: 'flights_dw dim_delay_cause'.delay_cause_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship a6eef61a-fb9c-4861-8eb0-1479be3c503f
+	fromColumn: 'flights_dw fact_delay_causes'.scheduled_dep_time_key
+	toColumn: 'flights_dw dim_time'.time_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 2709966c-5b76-4e41-ac98-8f93cc92635e
+	fromColumn: 'flights_dw fact_flight_performance'.aircraft_key
+	toColumn: 'flights_dw dim_aircraft'.aircraft_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 40657f8a-4712-437d-8277-755410ce8c49
+	fromColumn: 'flights_dw fact_flight_performance'.airline_key
+	toColumn: 'flights_dw dim_airline'.airline_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 4aada050-0dbd-480f-ab79-e291946d785c
+	isActive: false
+	fromColumn: 'flights_dw fact_flight_performance'.dest_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 92f07bab-cc1c-42fb-900f-45cba59d209a
+	fromColumn: 'flights_dw fact_flight_performance'.origin_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 5f335cf3-7451-4fd4-934d-382f94cf28d4
+	fromColumn: 'flights_dw fact_flight_performance'.date_key
+	toColumn: 'flights_dw dim_date'.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 3bac51cf-aaf1-4a69-9610-8d6586a8f409
+	fromColumn: 'flights_dw fact_flight_performance'.scheduled_dep_time_key
+	toColumn: 'flights_dw dim_time'.time_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 1a6b01a2-d617-4ce5-9276-1f79a2bcfcaf
+	fromColumn: 'flights_dw fact_flight_performance'.dest_airport_key
+	toColumn: 'flights_dw dim_airport_dest'.dest_airport_key
+
+relationship 3e081a08-a727-4223-8173-5c58703a3a04
+	fromColumn: 'flights_dw fact_cancellations'.dest_airport_key
+	toColumn: 'flights_dw dim_airport_dest'.dest_airport_key
+
+relationship af63a1e2-4fb5-4476-9a63-54671a818cee
+	fromColumn: 'flights_dw fact_delay_causes'.dest_airport_key
+	toColumn: 'flights_dw dim_airport_dest'.dest_airport_key
+
+relationship 7f21a5c5-dedc-48e3-a61c-4303258b365c
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Cascade causes'.'Clé cause'
+	toColumn: 'flights_dw dim_delay_cause'.delay_cause_key
+
+relationship ef9f8600-1881-4374-9247-df25145a4dfd
+	fromColumn: 'flights_dw fact_flight_performance'.'Clé route'
+	toColumn: Routes.'Clé route'
+
+relationship 88716a4a-4581-46a3-8f86-a935424798fb
+	fromColumn: 'flights_dw fact_flight_performance'.'Clé distance'
+	toColumn: 'Tranches distance'.'Clé distance'
+
+relationship 94c15604-2259-4de3-8f45-04019d409921
+	fromColumn: 'flights_dw fact_cancellations'.'Clé route'
+	toColumn: Routes.'Clé route'
+
+relationship aef5c3b8-b365-4421-8e33-51092a8f0ec7
+	fromColumn: 'flights_dw fact_cancellations'.'Clé distance'
+	toColumn: 'Tranches distance'.'Clé distance'
+
+relationship ff51eddb-a32d-4d40-aa63-549125bf6988
+	fromColumn: 'flights_dw fact_delay_prediction'.date_key
+	toColumn: 'flights_dw dim_date'.date_key
+
+relationship 28a911da-6eb2-49ac-9ab9-e3c7f21b8a08
+	fromColumn: 'flights_dw fact_delay_prediction'.scheduled_dep_time_key
+	toColumn: 'flights_dw dim_time'.time_key
+
+relationship 50683d99-bffd-45b7-bc75-e493fab3fd5c
+	fromColumn: 'flights_dw fact_delay_prediction'.airline_key
+	toColumn: 'flights_dw dim_airline'.airline_key
+
+relationship 551217a3-ee39-45fe-8c27-b2eddc43de8b
+	fromColumn: 'flights_dw fact_delay_prediction'.origin_airport_key
+	toColumn: 'flights_dw dim_airport'.airport_key
+
+relationship 1d5d3f87-97d3-47a1-bed6-b4620d421888
+	fromColumn: 'flights_dw fact_delay_prediction'.dest_airport_key
+	toColumn: 'flights_dw dim_airport_dest'.dest_airport_key
+

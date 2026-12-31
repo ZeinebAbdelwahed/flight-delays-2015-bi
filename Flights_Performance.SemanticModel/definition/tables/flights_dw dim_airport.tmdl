@@ -1,0 +1,94 @@
+table 'flights_dw dim_airport'
+	lineageTag: 7f7ec381-6e33-4936-a775-3fba906e066e
+
+	column airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 970fe089-6dfc-43f3-b868-cb8e30f1e600
+		summarizeBy: none
+		sourceColumn: airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column airport_code
+		dataType: string
+		lineageTag: 2bb2c479-7ff2-450f-a196-f5a0727228bf
+		summarizeBy: none
+		sourceColumn: airport_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column airport_name
+		dataType: string
+		lineageTag: 70dacc73-bde1-4f9d-b80d-57b05ce5408f
+		summarizeBy: none
+		sourceColumn: airport_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: b43cda09-a0e9-4f90-919f-bc296f518618
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: dc46983b-6d14-4f6d-b116-cf49cc6a678b
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column country
+		dataType: string
+		lineageTag: ca7c916e-04d2-46e1-b115-a5d085bc8a0c
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		lineageTag: 5cd3c8dc-0d2a-4ecd-990c-bf5ab20bbcc9
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column longitude
+		dataType: double
+		lineageTag: e0a6ad96-dcb7-44fe-8c61-156144b18a30
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column bts_airport_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 46eb0e37-8697-4080-87f0-11fe83d08842
+		summarizeBy: sum
+		sourceColumn: bts_airport_id
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'flights_dw dim_airport' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "dim_airport"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Exception
+

@@ -1,0 +1,53 @@
+table 'flights_dw dim_delay_cause'
+	lineageTag: 3951e78f-d6db-453b-a35c-07a5082a332c
+
+	column delay_cause_key
+		dataType: int64
+		formatString: 0
+		lineageTag: ec25f905-85e0-487d-aa5b-f943907ef050
+		summarizeBy: none
+		sourceColumn: delay_cause_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column delay_cause_code
+		dataType: string
+		lineageTag: eb55613d-2d0a-4834-a49b-f27e383a939f
+		summarizeBy: none
+		sourceColumn: delay_cause_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column delay_cause_name
+		dataType: string
+		lineageTag: 76b80853-bbf1-4b8b-98bf-500de12a9720
+		summarizeBy: none
+		sourceColumn: delay_cause_name
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Cause de retard, Météo et Sécurité regroupées dans Autres
+	column 'Cause groupée' = IF('flights_dw dim_delay_cause'[delay_cause_name] IN {"Météo", "Sécurité"}, "Autres", 'flights_dw dim_delay_cause'[delay_cause_name])
+		dataType: string
+		lineageTag: 1c7b4986-d1c7-4837-890d-eb871c04aff7
+		summarizeBy: none
+		sortByColumn: 'Cause groupée ordre'
+
+	/// Ordre de tri de Cause groupée
+	column 'Cause groupée ordre' = SWITCH('flights_dw dim_delay_cause'[delay_cause_name], "Avion en retard", 1, "Compagnie", 2, "Système aérien", 3, "Météo", 4, "Sécurité", 4, 9)
+		dataType: int64
+		isHidden
+		lineageTag: 3abe7c18-b1fb-4dd3-89ac-d65475248ac9
+		summarizeBy: none
+
+	partition 'flights_dw dim_delay_cause' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "dim_delay_cause"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

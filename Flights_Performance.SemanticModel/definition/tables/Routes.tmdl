@@ -1,0 +1,27 @@
+/// Une ligne par route (aéroport origine → destination, un seul sens)
+table Routes
+	lineageTag: 2140242d-c69e-4e89-8243-bbeebf51e8f2
+
+	column 'Clé route'
+		dataType: int64
+		isHidden
+		lineageTag: be4e0901-013e-44ed-99a0-a9e88ca99482
+		summarizeBy: none
+		sourceColumn: [Clé route]
+
+	column Route
+		dataType: string
+		lineageTag: 4a4ce2d4-467d-489e-8f8f-504c5a781f49
+		summarizeBy: none
+		sourceColumn: [Route]
+
+	column Villes
+		dataType: string
+		lineageTag: 30c47b7f-94f2-416f-9fa9-9854c750903c
+		summarizeBy: none
+		sourceColumn: [Villes]
+
+	partition Routes = calculated
+		mode: import
+		source = VAR k = DISTINCT(UNION(DISTINCT(SELECTCOLUMNS('flights_dw fact_flight_performance', "Clé route", 'flights_dw fact_flight_performance'[Clé route])), DISTINCT(SELECTCOLUMNS('flights_dw fact_cancellations', "Clé route", 'flights_dw fact_cancellations'[Clé route])))) RETURN SELECTCOLUMNS(k, "Clé route", [Clé route], "Route", LOOKUPVALUE('flights_dw dim_airport'[airport_code], 'flights_dw dim_airport'[airport_key], INT([Clé route] / 10000)) & " → " & LOOKUPVALUE('flights_dw dim_airport'[airport_code], 'flights_dw dim_airport'[airport_key], MOD([Clé route], 10000)), "Villes", LOOKUPVALUE('flights_dw dim_airport'[city], 'flights_dw dim_airport'[airport_key], INT([Clé route] / 10000)) & " → " & LOOKUPVALUE('flights_dw dim_airport'[city], 'flights_dw dim_airport'[airport_key], MOD([Clé route], 10000)))
+

@@ -31,16 +31,67 @@ flowchart LR
 - **Python** entraîne le modèle et écrit ses prédictions dans l'entrepôt.
 - **Power BI** lit l'entrepôt. Le tableau de bord compte 7 pages : Général, Compagnies, Diagnostic, Retards, Annulations, Routes et Risque de retard.
 
+## Tableau de bord
+
+Captures sans filtre, année 2015 entière, sauf la dernière page (octobre à décembre).
+
+### Général
+
+Vue d'ensemble du trafic, de la ponctualité et des causes de retard.
+
+![Page Général](captures_rapport/1_general.png)
+
+### Compagnies
+
+Comparaison des 14 compagnies.
+
+![Page Compagnies](captures_rapport/2_compagnies.png)
+
+### Diagnostic
+
+Tranches de retard, heures, aéroports et facteurs de retard.
+
+![Page Diagnostic](captures_rapport/3_diagnostic.png)
+
+### Retards
+
+Minutes de retard par cause, mois, compagnie et moment de la journée.
+
+![Page Retards](captures_rapport/4_retards.png)
+
+### Annulations
+
+Motifs, mois, compagnies, aéroports et jours.
+
+![Page Annulations](captures_rapport/5_annulations.png)
+
+### Routes
+
+Routes les plus en retard et les plus fréquentées, effet de la distance.
+
+![Page Routes](captures_rapport/6_routes.png)
+
+### Risque de retard
+
+Prédictions du modèle comparées au retard observé, octobre à décembre.
+
+![Page Risque de retard](captures_rapport/7_risque_de_retard.png)
+
 ## Organisation des dossiers
 
 | Dossier ou fichier | Contenu |
 |---|---|
+| `Flights_Performance.pbip` | projet Power BI, à ouvrir avec Power BI Desktop |
+| `Flights_Performance.Report/` | pages et visuels du rapport (format PBIR) |
+| `Flights_Performance.SemanticModel/` | modèle : tables, relations et mesures DAX (format TMDL) |
+| `captures_rapport/` | captures des 7 pages |
+| `tools/` | scripts qui génèrent les pages et le modèle, et contrôlent le projet |
 | `ml/` | module de machine learning : scripts, tests, figures et résultats |
 | `ml/README.md` | démarche CRISP-DM, choix, limites et mode d'emploi détaillé |
 | `ml/resultats.md` | évaluation complète des modèles |
 | `ml/archives/` | résultats des versions précédentes du modèle |
 
-Les données, les modèles entraînés, les jobs Talend et les fichiers Power BI ne sont pas dans ce dépôt.
+Les données, les modèles entraînés et les fichiers `.pbix` ne sont pas dans ce dépôt. Les jobs Talend n'y sont pas encore.
 
 ## Lancer le projet
 
@@ -54,9 +105,13 @@ python run_pipeline.py        # extraction, entraînement, évaluation (environ 
 python integrate.py           # écrit les prédictions dans MySQL
 ```
 
-Il faut ensuite actualiser le rapport Power BI, connecté à `localhost:3306`, base `flights_dw`.
+Pour le tableau de bord :
 
-Les mots de passe se trouvent uniquement dans `ml/.env`, qui n'est jamais versionné.
+1. Ouvrir `Flights_Performance.pbip` dans Power BI Desktop. Le connecteur MySQL (Connector/NET) doit être installé.
+2. Cliquer sur **Actualiser** : le projet ne contient pas les données. Il se connecte à `localhost:3306`, base `flights_dw`.
+3. Saisir un compte MySQL en lecture seule quand Power BI le demande.
+
+Aucun mot de passe n'est dans le dépôt. Ceux des scripts se placent dans `ml/.env`, qui n'est jamais versionné ; Power BI garde le sien sur le poste.
 
 ## Limite principale
 

@@ -1,0 +1,95 @@
+/// Risque de retard prédit avant le départ, vols d'octobre à décembre (ml/integrate.py)
+table 'flights_dw fact_delay_prediction'
+	lineageTag: 38e74e81-db7b-4d9d-8f5d-edd712ac42fe
+
+	column date_key
+		dataType: int64
+		isHidden
+		lineageTag: aac02da5-19b3-493b-8c78-ea56f7b57a08
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column scheduled_dep_time_key
+		dataType: int64
+		isHidden
+		lineageTag: b87f4d83-af33-4106-ad15-181eaed19185
+		summarizeBy: none
+		sourceColumn: scheduled_dep_time_key
+
+	column airline_key
+		dataType: int64
+		isHidden
+		lineageTag: d7ad395c-caa0-4b66-854e-221bf5238548
+		summarizeBy: none
+		sourceColumn: airline_key
+
+	column origin_airport_key
+		dataType: int64
+		isHidden
+		lineageTag: 0a5b7e68-b355-4984-85ab-1b68cc25f0f5
+		summarizeBy: none
+		sourceColumn: origin_airport_key
+
+	column dest_airport_key
+		dataType: int64
+		isHidden
+		lineageTag: 95254c3e-6969-483b-9743-f93c5f7ba085
+		summarizeBy: none
+		sourceColumn: dest_airport_key
+
+	column delay_probability
+		dataType: double
+		isHidden
+		lineageTag: 5433a4da-289c-4141-9bdc-4f25f9ce8c40
+		summarizeBy: none
+		sourceColumn: delay_probability
+
+	column risk_class
+		dataType: string
+		lineageTag: 66706d5d-1b72-4905-a4c5-0ecd11e347bf
+		summarizeBy: none
+		sourceColumn: risk_class
+		sortByColumn: risk_order
+
+	column risk_order
+		dataType: int64
+		isHidden
+		lineageTag: 79b425fa-fc24-4b80-9ba6-c141196f7c93
+		summarizeBy: none
+		sourceColumn: risk_order
+
+	column is_delayed_15
+		dataType: int64
+		isHidden
+		lineageTag: 6d636022-4067-428d-bef4-0d0315aa03f5
+		summarizeBy: none
+		sourceColumn: is_delayed_15
+
+	column model_version
+		dataType: string
+		isHidden
+		lineageTag: 08c5dc16-14c2-4ceb-97f8-42a2b207e14c
+		summarizeBy: none
+		sourceColumn: model_version
+
+	column scored_at
+		dataType: dateTime
+		isHidden
+		lineageTag: 68895187-b4aa-4bb9-b740-4f3380d21165
+		summarizeBy: none
+		sourceColumn: scored_at
+
+	partition 'flights_dw fact_delay_prediction' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  Predictions = Table.SelectColumns(Source{[Schema = "flights_dw", Item = "fact_delay_prediction"]}[Data], {"flight_id", "date_key", "scheduled_dep_time_key", "airline_key", "origin_airport_key", "dest_airport_key", "delay_probability", "risk_class", "model_version", "scored_at"}),
+				  Vols = Table.SelectColumns(Table.SelectRows(Source{[Schema = "flights_dw", Item = "fact_flight_performance"]}[Data], each [date_key] >= 20151001), {"flight_id", "is_delayed_15"}),
+				  Jointure = Table.Join(Predictions, {"flight_id"}, Table.RenameColumns(Vols, {{"flight_id", "vol_id"}}), {"vol_id"}, JoinKind.Inner),
+				  SansId = Table.RemoveColumns(Jointure, {"flight_id", "vol_id"}),
+				  Types = Table.TransformColumns(SansId, {{"delay_probability", each Number.Round(Number.From(_), 4), type number}, {"is_delayed_15", each Number.From(_), Int64.Type}}),
+				  Ordre = Table.AddColumn(Types, "risk_order", each if [risk_class] = "Faible" then 1 else if [risk_class] = "Moyen" then 2 else 3, Int64.Type)
+				in
+				  Ordre
+

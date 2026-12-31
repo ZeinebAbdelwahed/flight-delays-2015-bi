@@ -1,0 +1,41 @@
+table 'flights_dw dim_airport_dest'
+	lineageTag: 3b038cd7-8fd9-47c2-9dca-f3647067f806
+
+	column dest_airport_key
+		dataType: int64
+		lineageTag: 1d3e8fe0-bd41-4fac-90a2-a11c3d399898
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dest_airport_key]
+
+	column dest_airport_code
+		dataType: string
+		lineageTag: b68462bc-5fbf-44fd-ba02-6743ddc42502
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dest_airport_code]
+
+	column dest_airport_name
+		dataType: string
+		lineageTag: 8a6f19ab-37d0-4751-ac4a-70e6f6dad0ae
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dest_airport_name]
+
+	column dest_city
+		dataType: string
+		lineageTag: f40b6ce9-c53d-4ad7-bb51-9804939525a2
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dest_city]
+
+	column dest_state
+		dataType: string
+		lineageTag: ba3e057b-1d05-475f-a6ec-f1c3d7240508
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dest_state]
+
+	partition 'flights_dw dim_airport_dest' = calculated
+		source = SELECTCOLUMNS('flights_dw dim_airport', "dest_airport_key", 'flights_dw dim_airport'[airport_key], "dest_airport_code", 'flights_dw dim_airport'[airport_code], "dest_airport_name", 'flights_dw dim_airport'[airport_name], "dest_city", 'flights_dw dim_airport'[city], "dest_state", 'flights_dw dim_airport'[state])
+

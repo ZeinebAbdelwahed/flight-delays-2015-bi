@@ -1,0 +1,64 @@
+table 'flights_dw dim_time'
+	lineageTag: 8778ce18-8719-4af4-b5e5-ad04c5d4ea88
+
+	column time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 882aea45-c6b6-4d88-a3c0-1c7759347c5b
+		summarizeBy: none
+		sourceColumn: time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 2dcdabba-74a6-4a41-8284-9a0ba2af2d2a
+		summarizeBy: none
+		sourceColumn: hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column minute
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c168990-3c7a-4baa-9617-94d38607e170
+		summarizeBy: none
+		sourceColumn: minute
+
+		annotation SummarizationSetBy = Automatic
+
+	column hhmm_label
+		dataType: string
+		lineageTag: ba6cd8c5-6066-4bd1-9ee5-f65d33f2397c
+		summarizeBy: none
+		sourceColumn: hhmm_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column period
+		dataType: string
+		lineageTag: 93f37852-5d56-45b9-8110-f01cba8400d7
+		summarizeBy: none
+		sourceColumn: period
+		sortByColumn: period_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column period_order = INT('flights_dw dim_time'[hour] / 6) + 1
+		dataType: int64
+		isHidden
+		lineageTag: e14fa44b-069d-4e75-9afc-393b751bea11
+		summarizeBy: none
+
+	partition 'flights_dw dim_time' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "dim_time"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,31 @@
+table 'flights_dw dim_aircraft'
+	lineageTag: 7752cda1-2644-44b5-9bdb-9c3c2a1749aa
+
+	column aircraft_key
+		dataType: int64
+		formatString: 0
+		lineageTag: c9912d24-8a36-43e4-a412-b4bedcba97e6
+		summarizeBy: none
+		sourceColumn: aircraft_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column tail_number
+		dataType: string
+		lineageTag: ce6a96ce-5d67-4481-8ecc-4f4e64cc79c4
+		summarizeBy: none
+		sourceColumn: tail_number
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'flights_dw dim_aircraft' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "dim_aircraft"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

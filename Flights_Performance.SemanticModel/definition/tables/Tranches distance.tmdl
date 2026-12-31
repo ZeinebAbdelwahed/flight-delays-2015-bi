@@ -1,0 +1,22 @@
+/// Tranches de distance de vol en km
+table 'Tranches distance'
+	lineageTag: 2e7e59e0-0367-4abf-b7cd-13eb18363dbf
+
+	column 'Clé distance'
+		dataType: int64
+		isHidden
+		lineageTag: 0bbcdda1-2901-4254-b870-78aa011d7f0b
+		summarizeBy: none
+		sourceColumn: [Clé distance]
+
+	column Distance
+		dataType: string
+		lineageTag: 66921989-440e-423b-9dc5-eae83dd0e82d
+		summarizeBy: none
+		sourceColumn: [Distance]
+		sortByColumn: 'Clé distance'
+
+	partition 'Tranches distance' = calculated
+		mode: import
+		source = DATATABLE("Clé distance", INTEGER, "Distance", STRING, {{1, "< 500 km"}, {2, "500-1000 km"}, {3, "1000-2000 km"}, {4, "> 2000 km"}})
+

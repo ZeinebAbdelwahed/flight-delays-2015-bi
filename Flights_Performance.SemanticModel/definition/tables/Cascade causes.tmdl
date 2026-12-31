@@ -1,0 +1,28 @@
+/// Étapes de la cascade des minutes de retard (page Delay)
+table 'Cascade causes'
+	isHidden
+	lineageTag: 22fe17a8-0a5d-400f-a8ff-b9134de7d7d6
+
+	column Étape
+		dataType: string
+		lineageTag: c9ea7edf-4941-4f49-9c72-652097fc40e1
+		summarizeBy: none
+		sourceColumn: [Étape]
+		sortByColumn: Ordre
+
+	column Ordre
+		dataType: int64
+		lineageTag: c8fc3662-b3a7-4a09-83e8-668d98aa5bd2
+		summarizeBy: none
+		sourceColumn: [Ordre]
+
+	column 'Clé cause'
+		dataType: int64
+		lineageTag: d54f3984-040b-46c0-9b6f-406b01705fb5
+		summarizeBy: none
+		sourceColumn: [Clé cause]
+
+	partition 'Cascade causes' = calculated
+		mode: import
+		source = VAR c = SELECTCOLUMNS(FILTER('flights_dw dim_delay_cause', 'flights_dw dim_delay_cause'[Cause groupée ordre] < 9), "Étape", 'flights_dw dim_delay_cause'[Cause groupée], "Ordre", 'flights_dw dim_delay_cause'[Cause groupée ordre], "Clé cause", 'flights_dw dim_delay_cause'[delay_cause_key]) RETURN UNION(c, SELECTCOLUMNS(c, "Étape", "Total", "Ordre", 5, "Clé cause", [Clé cause]))
+

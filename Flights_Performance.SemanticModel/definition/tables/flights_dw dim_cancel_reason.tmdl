@@ -1,0 +1,53 @@
+table 'flights_dw dim_cancel_reason'
+	lineageTag: 42ce1d5a-1aab-4ea4-9b08-dc17f24fe6c8
+
+	column cancel_reason_key
+		dataType: int64
+		formatString: 0
+		lineageTag: e4b60864-c4a0-4ca3-aa5c-03b374f56b57
+		summarizeBy: none
+		sourceColumn: cancel_reason_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column cancel_reason_code
+		dataType: string
+		lineageTag: df22a344-6142-4c96-a211-2a00b49e94e8
+		summarizeBy: none
+		sourceColumn: cancel_reason_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column cancel_reason_name
+		dataType: string
+		lineageTag: 72a25be5-bb49-417a-b0dc-0c18fc8e9d6d
+		summarizeBy: none
+		sourceColumn: cancel_reason_name
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Motif d'annulation, mêmes noms que les causes de retard
+	column Motif = IF('flights_dw dim_cancel_reason'[cancel_reason_code] = "C", "Système aérien", 'flights_dw dim_cancel_reason'[cancel_reason_name])
+		dataType: string
+		lineageTag: b6c39b5f-ab71-4a4f-a838-78b820f615be
+		summarizeBy: none
+		sortByColumn: 'Motif ordre'
+
+	/// Ordre de tri de Motif
+	column 'Motif ordre' = SWITCH('flights_dw dim_cancel_reason'[cancel_reason_code], "B", 1, "A", 2, "C", 3, "D", 4, 9)
+		dataType: int64
+		isHidden
+		lineageTag: 6ec54d18-ce0c-49bc-8351-b7ec2c6d0ccf
+		summarizeBy: none
+
+	partition 'flights_dw dim_cancel_reason' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "dim_cancel_reason"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

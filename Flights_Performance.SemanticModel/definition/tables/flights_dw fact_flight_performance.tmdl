@@ -1,0 +1,811 @@
+table 'flights_dw fact_flight_performance'
+	lineageTag: 9ea4f821-1e02-4ff6-8b69-aef0e81dc7a2
+
+	measure 'Total Flights' = SUM('flights_dw fact_flight_performance'[flight_count])
+		dataType: int64
+		formatString: #,0
+		lineageTag: 83971ec8-b15e-402a-b7b8-1677ec112d19
+
+	measure 'Avg Arrival Delay' = AVERAGE('flights_dw fact_flight_performance'[arrival_delay])
+		dataType: double
+		formatString: 0.0
+		lineageTag: 44749e82-4acd-4d76-a672-f660cc5ac2c0
+
+	measure 'Avg Departure Delay' = AVERAGE('flights_dw fact_flight_performance'[departure_delay])
+		dataType: double
+		formatString: 0.0
+		lineageTag: 3ffd92f9-d0ef-4c91-99f7-49b4d6af8d17
+
+	measure 'Delayed Flights' = CALCULATE(COUNTROWS('flights_dw fact_flight_performance'), 'flights_dw fact_flight_performance'[is_delayed_15] = TRUE())
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8e633b5f-d0e8-43ce-8cf2-78621c938312
+
+	/// Définition BTS : vols en retard de 15 min ou plus / vols programmés (opérés + annulés)
+	measure 'Delay Rate %' = DIVIDE([Delayed Flights], [Vols programmés])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: d93adb30-3f69-4bdd-b040-0269b841b258
+
+	/// Définition BTS : vols à l'heure / vols programmés (opérés + annulés). Annulés et déroutés comptent comme non ponctuels.
+	measure 'On-Time %' = DIVIDE([Vols à l'heure], [Vols programmés])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 39a2cda5-9382-439f-a06e-77853d154f03
+
+	measure 'Cancelled Flights' = SUM('flights_dw fact_cancellations'[cancelled_count])
+		dataType: int64
+		formatString: #,0
+		lineageTag: a669da77-5faf-4c7e-9764-1400b7faf13e
+
+	measure 'Cancel Rate %' = DIVIDE([Cancelled Flights], [Total Flights] + [Cancelled Flights])
+		dataType: double
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: a054b62f-8a36-4308-82be-6ea3dcbb029d
+
+	measure 'Total Delay Minutes' = SUM('flights_dw fact_delay_causes'[delay_minutes])
+		dataType: int64
+		formatString: #,0
+		lineageTag: 550cfc1e-d20c-48fa-97c6-9cc8b8468a9e
+
+	measure 'Avg Taxi Out' = AVERAGE('flights_dw fact_flight_performance'[taxi_out])
+		dataType: double
+		formatString: 0.0
+		lineageTag: f4444410-69bb-480e-8d29-99407dc24b44
+
+	measure 'Avg Taxi In' = AVERAGE('flights_dw fact_flight_performance'[taxi_in])
+		dataType: double
+		formatString: 0.0
+		lineageTag: d4edf4f4-da53-4a20-9801-fc446898f980
+
+	/// Flights diverted to another airport
+	measure 'Diverted Flights' = CALCULATE(COUNTROWS('flights_dw fact_flight_performance'), 'flights_dw fact_flight_performance'[is_diverted] = TRUE())
+		dataType: int64
+		formatString: #,0
+		lineageTag: 35daa0b4-f7b4-4c41-a0aa-c460d48483aa
+
+	/// Average number of operated flights per day with traffic
+	measure 'Avg Flights per Day' = DIVIDE([Total Flights], DISTINCTCOUNT('flights_dw fact_flight_performance'[date_key]))
+		dataType: double
+		formatString: #,0
+		lineageTag: af5c4479-bec9-4d74-9226-0b751ceaf92f
+
+	/// Delay-cause minutes divided by all operated flights
+	measure 'Delay Minutes per Flight' = DIVIDE([Total Delay Minutes], [Total Flights])
+		dataType: double
+		formatString: 0.0
+		lineageTag: 432aca1a-42e2-4099-a7d8-b4ea28d47050
+
+	/// Average arrival delay (min) of flights delayed 15+ minutes
+	measure 'Avg Delay of Delayed Flights' = CALCULATE(AVERAGE('flights_dw fact_flight_performance'[arrival_delay]), 'flights_dw fact_flight_performance'[is_delayed_15] = TRUE())
+		dataType: double
+		formatString: 0.0
+		lineageTag: 2aac30ae-ec0d-4343-a4e5-0f7b64d20217
+
+	/// Share of the delay minutes shown in the visual
+	measure '% of Delay Minutes' = DIVIDE([Total Delay Minutes], CALCULATE([Total Delay Minutes], ALLSELECTED()))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: b701d05f-63b9-4d5e-8bbd-afebdcf60a02
+
+	/// Share of the cancellations shown in the visual
+	measure '% of Cancellations' = DIVIDE([Cancelled Flights], CALCULATE([Cancelled Flights], ALLSELECTED()))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 751d4a72-0cd2-4c80-b3a8-8ccc71c6feec
+
+	/// Cancellation reason with the most cancelled flights
+	measure 'Top Cancel Reason' = VAR t = TOPN(1, VALUES('flights_dw dim_cancel_reason'[cancel_reason_name]), [Cancelled Flights], DESC) RETURN IF([Cancelled Flights] > 0, CONCATENATEX(t, 'flights_dw dim_cancel_reason'[cancel_reason_name], ", "))
+		dataType: string
+		lineageTag: a1e3a6fd-c7e6-4539-9dc7-8315926f002a
+
+	/// Rank of origin airports (20,000+ flights) from the lowest On-Time %
+	measure 'Low On-Time Rank' = VAR minFlights = 20000 RETURN IF([Total Flights] >= minFlights, RANKX(FILTER(ALLSELECTED('flights_dw dim_airport'[airport_code]), [Total Flights] >= minFlights), [On-Time %], , ASC, Dense))
+		dataType: int64
+		formatString: 0
+		displayFolder: Helpers
+		lineageTag: 77278b2a-646b-43bb-8f0b-04545e09aa06
+
+	/// Rank of origin airports (5,000+ flights) by Avg Taxi Out
+	measure 'Taxi Out Rank' = VAR minFlights = 5000 RETURN IF([Total Flights] >= minFlights, RANKX(FILTER(ALLSELECTED('flights_dw dim_airport'[airport_code]), [Total Flights] >= minFlights), [Avg Taxi Out], , DESC, Dense))
+		dataType: int64
+		formatString: 0
+		displayFolder: Helpers
+		lineageTag: d2daff1c-a28b-49fc-b810-ad5ccbd69dec
+
+	/// Rank of destination airports (5,000+ flights) by Avg Taxi In
+	measure 'Taxi In Rank' = VAR minFlights = 5000 RETURN IF([Total Flights] >= minFlights, RANKX(FILTER(ALLSELECTED('flights_dw dim_airport_dest'[dest_airport_code]), [Total Flights] >= minFlights), [Avg Taxi In], , DESC, Dense))
+		dataType: int64
+		formatString: 0
+		displayFolder: Helpers
+		lineageTag: df51650b-ced4-487d-b13f-78e5ae892159
+
+	/// Avg taxi-in time of flights arriving at the airport selected in dim_airport
+	measure 'Avg Taxi In (Arrivals)' = CALCULATE([Avg Taxi In], USERELATIONSHIP('flights_dw fact_flight_performance'[dest_airport_key], 'flights_dw dim_airport'[airport_key]))
+		dataType: double
+		formatString: 0.0
+		lineageTag: 4a7daf63-8797-4530-ad7b-e12c4c771499
+
+	/// Objectif de ponctualité (80 %)
+	measure 'Objectif ponctualité' = 0.80
+		dataType: double
+		formatString: 0%
+		lineageTag: a874413d-7ce1-4806-87d3-298ccd8de532
+
+	/// On-Time % du mois précédant le dernier mois affiché
+	measure 'Ponctualité M-1' = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, -1) VAR deb = EOMONTH(d, -2) RETURN CALCULATE([On-Time %], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin)
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 8e347ea0-d878-4544-97c8-7574ddaa6c90
+
+	/// On-Time % du dernier mois affiché
+	measure 'Ponctualité dernier mois' = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, 0) VAR deb = EOMONTH(d, -1) RETURN CALCULATE([On-Time %], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin)
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Mois vs M-1
+		lineageTag: 46291cc5-da33-4603-a2fa-b3f3b230105c
+
+	/// Dernier mois affiché moins mois précédent, en points de pourcentage
+	measure 'Variation ponctualité' = VAR p = [Ponctualité M-1] RETURN IF(NOT ISBLANK(p), [Ponctualité dernier mois] - p)
+		dataType: double
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: eea58e81-61d5-4123-b6bf-2486e3a9ede6
+
+	/// Variation relative du nombre de vols vs mois précédent
+	measure 'Variation vols' = VAR a = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, 0) VAR deb = EOMONTH(d, -1) RETURN CALCULATE([Total Flights], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin) VAR b = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, -1) VAR deb = EOMONTH(d, -2) RETURN CALCULATE([Total Flights], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin) RETURN IF(NOT ISBLANK(b), DIVIDE(a - b, b))
+		dataType: double
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Mois vs M-1
+		lineageTag: 7b4603f9-4b62-49c3-b7dd-7ce249407e1d
+
+	/// Variation du retard moyen arrivée (min) vs mois précédent
+	measure 'Variation retard arrivée' = VAR a = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, 0) VAR deb = EOMONTH(d, -1) RETURN CALCULATE([Avg Arrival Delay], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin) VAR b = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, -1) VAR deb = EOMONTH(d, -2) RETURN CALCULATE([Avg Arrival Delay], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin) RETURN IF(NOT ISBLANK(b), a - b)
+		dataType: double
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Mois vs M-1
+		lineageTag: 07987f4e-22b1-46dc-b6d6-0e521a856a32
+
+	/// Variation du taux d'annulation (points) vs mois précédent
+	measure 'Variation annulation' = VAR a = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, 0) VAR deb = EOMONTH(d, -1) RETURN CALCULATE([Cancel Rate %], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin) VAR b = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR fin = EOMONTH(d, -1) VAR deb = EOMONTH(d, -2) RETURN CALCULATE([Cancel Rate %], REMOVEFILTERS('flights_dw dim_date'), 'flights_dw dim_date'[full_date] > deb && 'flights_dw dim_date'[full_date] <= fin) RETURN IF(NOT ISBLANK(b), a - b)
+		dataType: double
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: Mois vs M-1
+		lineageTag: 20ad4108-f038-4768-9555-9223af0f784c
+
+	/// Texte de variation
+	measure 'Libellé var vols' = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR v = [Variation vols] RETURN IF(ISBLANK(v), "pas de mois précédent", IF(v > 0, "▲ ", IF(v < 0, "▼ ", "= ")) & FORMAT(ABS(v), "0.0%") & " vs " & FORMAT(EOMONTH(d, -1), "mmm"))
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: a38760fa-45cb-4086-9cd0-9861e4643a91
+
+	/// Texte de variation
+	measure 'Libellé var ponctualité' = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR v = [Variation ponctualité] RETURN IF(ISBLANK(v), "pas de mois précédent", IF(v > 0, "▲ ", IF(v < 0, "▼ ", "= ")) & FORMAT(ABS(v) * 100, "0.0") & " pts" & " vs " & FORMAT(EOMONTH(d, -1), "mmm"))
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: 60f32b29-5986-4075-82f5-5e5e92c53e34
+
+	/// Texte de variation
+	measure 'Libellé var retard' = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR v = [Variation retard arrivée] RETURN IF(ISBLANK(v), "pas de mois précédent", IF(v > 0, "▲ ", IF(v < 0, "▼ ", "= ")) & FORMAT(ABS(v), "0.0") & " min" & " vs " & FORMAT(EOMONTH(d, -1), "mmm"))
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: 421da60d-4d3c-42b1-9686-c14851112ddb
+
+	/// Texte de variation
+	measure 'Libellé var annulation' = VAR d = CALCULATE(MAX('flights_dw dim_date'[full_date]), 'flights_dw fact_flight_performance') VAR v = [Variation annulation] RETURN IF(ISBLANK(v), "pas de mois précédent", IF(v > 0, "▲ ", IF(v < 0, "▼ ", "= ")) & FORMAT(ABS(v) * 100, "0.00") & " pt" & " vs " & FORMAT(EOMONTH(d, -1), "mmm"))
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: 0d14ead5-3b2e-4ef9-9070-c753ebd9d57d
+
+	/// Rouge si dégradation
+	measure 'Couleur var ponctualité' = IF([Variation ponctualité] < 0, "#C00000", "#1F3A5F")
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: a2023b4b-9589-43c8-89eb-8844e283eb55
+
+	/// Rouge si dégradation
+	measure 'Couleur var retard' = IF([Variation retard arrivée] > 0, "#C00000", "#1F3A5F")
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: 92933dd1-abe4-4600-b2f1-109e24026e33
+
+	/// Rouge si dégradation
+	measure 'Couleur var annulation' = IF([Variation annulation] > 0, "#C00000", "#1F3A5F")
+		dataType: string
+		displayFolder: Mois vs M-1
+		lineageTag: 4aaa52c0-8451-45e3-89a3-c92999a59f98
+
+	/// Vols opérés + annulés
+	measure 'Vols programmés' = [Total Flights] + [Cancelled Flights]
+		dataType: int64
+		formatString: #,0
+		displayFolder: Entonnoir
+		lineageTag: 3735a7a5-c31a-4f07-8e46-d9e7a8d78ee6
+
+	/// Vols opérés arrivés à destination
+	measure 'Vols non déroutés' = [Total Flights] - [Diverted Flights]
+		dataType: int64
+		formatString: #,0
+		displayFolder: Entonnoir
+		lineageTag: faece9ac-481f-4aa3-9b16-3ef8a25b3a12
+
+	/// Arrivée avec moins de 15 min de retard
+	measure 'Vols à l''heure' = CALCULATE(COUNTROWS('flights_dw fact_flight_performance'), 'flights_dw fact_flight_performance'[is_on_time] = TRUE())
+		dataType: int64
+		formatString: #,0
+		displayFolder: Entonnoir
+		lineageTag: b9db0e7e-5b17-4b96-bc31-cd6e1e75bfc6
+
+	/// Couleur par palier : 85 % et plus, 80-85, 75-80, moins de 75
+	measure 'Couleur ponctualité' = VAR p = [On-Time %] RETURN SWITCH(TRUE(), ISBLANK(p), BLANK(), p >= 0.85, "#1F3A5F", p >= 0.80, "#6F93B8", p >= 0.75, "#E08A8A", "#C00000")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 470b1d49-02a1-4924-af96-3911c7f9c5b9
+
+	/// Total des minutes de retard, texte court
+	measure 'Libellé minutes retard' = VAR m = [Total Delay Minutes] RETURN IF(m >= 1000000, FORMAT(m / 1000000, "0.0") & " M min", FORMAT(m / 1000, "#,0") & " k min")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 7aee6b5f-f2dd-4cfe-9751-7c0361bb85d2
+
+	/// Deux premières causes de retard et leur part
+	measure 'Texte causes principales' = VAR s = ADDCOLUMNS(VALUES('flights_dw dim_delay_cause'[Cause groupée]), "@m", [Total Delay Minutes]) VAR tot = SUMX(s, [@m]) RETURN CONCATENATEX(TOPN(2, s, [@m], DESC), 'flights_dw dim_delay_cause'[Cause groupée] & " (" & FORMAT(DIVIDE([@m], tot), "0.0%") & ")", " + ", [@m], DESC)
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 4b26d598-351c-490d-9322-f9df3bf0c17c
+
+	/// Mois le plus ponctuel
+	measure 'Texte meilleur mois' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[month_name]), [Total Flights] > 0), "@p", [On-Time %]) VAR t = TOPN(1, s, [@p], DESC) RETURN CONCATENATEX(t, 'flights_dw dim_date'[month_name] & " (" & FORMAT([@p], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 30e5608f-841b-4d5b-afdd-31b67d5a47d1
+
+	/// Mois le moins ponctuel
+	measure 'Texte pire mois' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[month_name]), [Total Flights] > 0), "@p", [On-Time %]) VAR t = TOPN(1, s, [@p], ASC) RETURN CONCATENATEX(t, 'flights_dw dim_date'[month_name] & " (" & FORMAT([@p], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 3cbb2a60-dffa-4973-af95-81d02a8f1259
+
+	/// Compagnie au retard moyen arrivée le plus élevé
+	measure 'Texte compagnie la plus en retard' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airline'[airline_name]), [Total Flights] > 0), "@d", [Avg Arrival Delay]) RETURN CONCATENATEX(TOPN(1, s, [@d], DESC), 'flights_dw dim_airline'[airline_name] & " (" & FORMAT([@d], "0.0") & " min)", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 4b90fd50-b8d4-4dda-8d25-8dcf81c1bfaa
+
+	/// Compagnie au meilleur taux de ponctualité
+	measure 'Texte compagnie la plus ponctuelle' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airline'[airline_name]), [Total Flights] >= 1), "@v", [On-Time %]) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_airline'[airline_name] & " (" & FORMAT([@v], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: ddf30eef-695f-4951-b73f-3acc489fb525
+
+	/// Compagnie au plus faible taux de ponctualité
+	measure 'Texte compagnie la moins ponctuelle' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airline'[airline_name]), [Total Flights] >= 1), "@v", [On-Time %]) RETURN CONCATENATEX(TOPN(1, s, [@v], ASC), 'flights_dw dim_airline'[airline_name] & " (" & FORMAT([@v], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: c5e9e113-3675-4353-b4dc-9f4d6d8c6795
+
+	/// Parmi les aéroports qui pèsent au moins 0,35 % des vols affichés
+	measure 'Texte aéroport le moins ponctuel' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airport'[airport_code]), [Total Flights] >= CALCULATE([Total Flights], ALLSELECTED()) * 0.0035), "@v", [On-Time %]) RETURN CONCATENATEX(TOPN(1, s, [@v], ASC), 'flights_dw dim_airport'[airport_code] & " (" & FORMAT([@v], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: f5b0cf19-dab1-4566-94ae-1bb41e6d9467
+
+	/// Parmi les aéroports qui pèsent au moins 0,35 % des vols affichés
+	measure 'Texte taxi-out le plus long' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airport'[airport_code]), [Total Flights] >= CALCULATE([Total Flights], ALLSELECTED()) * 0.0035), "@v", [Avg Taxi Out]) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_airport'[airport_code] & " (" & FORMAT([@v], "0.0") & " min)", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: d63156fb-f28f-41de-91bd-d95d16272450
+
+	/// Heure de départ prévue au retard moyen le plus élevé
+	measure 'Texte heure la plus en retard' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_time'[hour]), [Total Flights] >= CALCULATE([Total Flights], ALLSELECTED()) * 0.0035), "@v", [Avg Departure Delay]) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_time'[hour] & ":00 (" & FORMAT([@v], "0.0") & " min)", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 54d5282d-1c01-4f39-a90e-46fb6a748dc8
+
+	/// Part de chaque compagnie dans les vols affichés
+	measure 'Part des vols' = DIVIDE([Total Flights], CALCULATE([Total Flights], ALLSELECTED('flights_dw dim_airline')))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 8d07148c-08cb-44c3-b7c8-aa339e8c97d7
+
+	/// Vert : objectif atteint ; orange : moins de 5 points sous objectif ; rouge : au-delà
+	measure 'Icône ponctualité' = VAR p = [On-Time %] RETURN SWITCH(TRUE(), ISBLANK(p), BLANK(), p >= [Objectif ponctualité], "CircleHigh", p >= [Objectif ponctualité] - 0.05, "CircleMedium", "CircleLow")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: d2029ae6-4bd6-44f9-9bc5-dc4e9b6ce2c7
+
+	/// Vols déroutés / vols programmés
+	measure 'Diverted Rate %' = DIVIDE([Diverted Flights], [Vols programmés])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 864d5d76-a250-4759-a438-d0a7886099e8
+
+	/// Indicateur secondaire : vols à l'heure / vols opérés non déroutés
+	measure 'Ponctualité des vols arrivés' = DIVIDE([Vols à l'heure], [Vols non déroutés])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Vols arrivés
+		lineageTag: 78f2232d-a330-4ca0-9919-a2e55d7a29bc
+
+	/// Indicateur secondaire : vols en retard de 15 min ou plus / vols opérés non déroutés
+	measure 'Taux de retard des vols arrivés' = DIVIDE([Delayed Flights], [Vols non déroutés])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Vols arrivés
+		lineageTag: 69558fed-db03-4d09-b284-65f3c62853d7
+
+	/// Dénominateur affiché en sous-titre
+	measure 'Sous-titre vols arrivés' = "en % des " & FORMAT([Vols non déroutés], "#,0") & " vols arrivés (non déroutés)"
+		dataType: string
+		displayFolder: Vols arrivés
+		lineageTag: ed24c96d-724a-4c36-be9a-57f650410981
+
+	/// Mois qui cumule le plus de minutes de retard
+	measure 'Texte mois le plus de retard' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[month_name]), [Total Delay Minutes] > 0), "@v", [Total Delay Minutes]) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_date'[month_name] & " (" & IF([@v] >= 1000000, FORMAT([@v] / 1000000, "0.00") & " M min", FORMAT([@v] / 1000, "#,0") & " k min") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: d2816a04-702f-4bc2-8b4b-98257a2a1c9d
+
+	/// Mois qui cumule le moins de minutes de retard
+	measure 'Texte mois le moins de retard' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[month_name]), [Total Delay Minutes] > 0), "@v", [Total Delay Minutes]) RETURN CONCATENATEX(TOPN(1, s, [@v], ASC), 'flights_dw dim_date'[month_name] & " (" & IF([@v] >= 1000000, FORMAT([@v] / 1000000, "0.00") & " M min", FORMAT([@v] / 1000, "#,0") & " k min") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 1acb2bc4-c590-46f0-b984-2bfcc04d258a
+
+	/// Aéroport d'origine qui cumule le plus de minutes de retard
+	measure 'Texte aéroport minutes de retard' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airport'[airport_code]), [Total Delay Minutes] > 0), "@v", [Total Delay Minutes]) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_airport'[airport_code] & " (" & IF([@v] >= 1000000, FORMAT([@v] / 1000000, "0.00") & " M min", FORMAT([@v] / 1000, "#,0") & " k min") & ")", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 10b94b63-5db0-4492-9bc7-2106b86aaa4c
+
+	/// Heure prévue avec le plus de minutes de retard par vol
+	measure 'Texte heure minutes par vol' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_time'[hour]), [Total Flights] >= CALCULATE([Total Flights], ALLSELECTED()) * 0.0035), "@v", [Delay Minutes per Flight]) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_time'[hour] & ":00 (" & FORMAT([@v], "0.0") & " min par vol)", ", ")
+		dataType: string
+		displayFolder: Helpers
+		lineageTag: 59d12355-50b3-4c21-85b4-012e2176d2ac
+
+	/// Partie invisible sous chaque barre de la cascade
+	measure 'Cascade base' = VAR o = MAX('Cascade causes'[Ordre]) RETURN IF(o < 5 && [Total Delay Minutes] > 0, CALCULATE([Total Delay Minutes], FILTER(ALL('Cascade causes'), 'Cascade causes'[Ordre] < o)) + 0)
+		dataType: int64
+		formatString: #,0
+		displayFolder: Causes
+		lineageTag: 9af7f916-4509-408d-a0d3-7cdb1439f435
+
+	/// Barre Avion en retard de la cascade (une mesure par barre pour fixer sa couleur)
+	measure 'Cascade Avion en retard' = IF(MAX('Cascade causes'[Ordre]) = 1, [Total Delay Minutes])
+		dataType: int64
+		formatString: #,0
+		displayFolder: Causes
+		lineageTag: e86a6bda-7050-4483-a51c-2b000b1da135
+
+	/// Barre Compagnie de la cascade (une mesure par barre pour fixer sa couleur)
+	measure 'Cascade Compagnie' = IF(MAX('Cascade causes'[Ordre]) = 2, [Total Delay Minutes])
+		dataType: int64
+		formatString: #,0
+		displayFolder: Causes
+		lineageTag: 7bf4a584-2866-47bf-b65c-b15dc9c324e3
+
+	/// Barre Système aérien de la cascade (une mesure par barre pour fixer sa couleur)
+	measure 'Cascade Système aérien' = IF(MAX('Cascade causes'[Ordre]) = 3, [Total Delay Minutes])
+		dataType: int64
+		formatString: #,0
+		displayFolder: Causes
+		lineageTag: 41736920-d018-4773-b6fd-6cbbbb3bf9e6
+
+	/// Barre Autres de la cascade (une mesure par barre pour fixer sa couleur)
+	measure 'Cascade Autres' = IF(MAX('Cascade causes'[Ordre]) = 4, [Total Delay Minutes])
+		dataType: int64
+		formatString: #,0
+		displayFolder: Causes
+		lineageTag: 4cd5af4b-f21c-4fdc-80dc-85cee21d8020
+
+	/// Barre Total de la cascade (une mesure par barre pour fixer sa couleur)
+	measure 'Cascade Total' = IF(MAX('Cascade causes'[Ordre]) = 5, [Total Delay Minutes])
+		dataType: int64
+		formatString: #,0
+		displayFolder: Causes
+		lineageTag: 50bfaadd-ea30-4853-9241-1f05ac868c9b
+
+	/// Part de la cause dans les minutes de retard affichées
+	measure 'Part de la cause' = DIVIDE([Total Delay Minutes], CALCULATE([Total Delay Minutes], ALLSELECTED('flights_dw dim_delay_cause')))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Causes
+		lineageTag: 7c2220d1-2af8-4288-80d1-1bea9ac2da80
+
+	/// Vols annulés pour ce motif / tous les vols programmés (les motifs s'additionnent)
+	measure 'Taux d''annulation par motif' = DIVIDE([Cancelled Flights], [Total Flights] + CALCULATE([Cancelled Flights], REMOVEFILTERS('flights_dw dim_cancel_reason')))
+		dataType: double
+		formatString: 0.0%
+		displayFolder: Annulations
+		lineageTag: fd2bb3dd-9a6b-46ef-984e-dba8009a06ee
+
+	/// Part du motif dans les annulations affichées
+	measure 'Part du motif' = DIVIDE([Cancelled Flights], CALCULATE([Cancelled Flights], ALLSELECTED('flights_dw dim_cancel_reason')))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Annulations
+		lineageTag: 57e15715-3371-40ca-8f52-13296bdcc32e
+
+	/// Foncé : les 5 aéroports qui annulent le plus de vols
+	measure 'Couleur annulations aéroport' = IF(RANKX(ALLSELECTED('flights_dw dim_airport'[airport_code]), [Cancelled Flights], , DESC) <= 5, "#1F3A5F", "#9DB3CA")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: c30bec3d-25d6-4bb2-a41e-0f8e75115ffe
+
+	/// Sous-titre de la carte des annulations
+	measure 'Sous-titre carte annulations' = VAR t = TOPN(5, ADDCOLUMNS(VALUES('flights_dw dim_airport'[airport_code]), "@v", [Cancelled Flights]), [@v], DESC) RETURN "taille = vols annulés · en foncé, les 5 premiers : " & CONCATENATEX(FILTER(t, [@v] > 0), 'flights_dw dim_airport'[airport_code], ", ", [@v], DESC)
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: 522aeabc-7d22-4718-a29f-6cf6f1f732da
+
+	/// Premier motif d'annulation et sa part
+	measure 'Texte motif principal' = VAR s = ADDCOLUMNS(VALUES('flights_dw dim_cancel_reason'[Motif]), "@v", [Cancelled Flights]) VAR tot = SUMX(s, [@v]) RETURN CONCATENATEX(TOPN(1, FILTER(s, [@v] > 0), [@v], DESC), 'flights_dw dim_cancel_reason'[Motif] & " (" & FORMAT(DIVIDE([@v], tot), "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: 90e81c0e-2f50-478b-b302-bf140d0b84f7
+
+	/// Mois avec le plus d'annulations
+	measure 'Texte mois le plus annulé' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[month_name]), [Vols programmés] > 0), "@v", [Cancelled Flights] + 0, "@n", [Cancelled Flights] + 0, "@r", [Cancel Rate %] + 0) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_date'[month_name] & " (" & FORMAT([@n], "#,0") & " vols, " & FORMAT([@r], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: 24d5b85d-66d1-41d4-9709-348d118b4526
+
+	/// Mois avec le moins d'annulations
+	measure 'Texte mois le moins annulé' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[month_name]), [Vols programmés] > 0), "@v", [Cancelled Flights] + 0, "@n", [Cancelled Flights] + 0, "@r", [Cancel Rate %] + 0) RETURN CONCATENATEX(TOPN(1, s, [@v], ASC), 'flights_dw dim_date'[month_name] & " (" & FORMAT([@n], "#,0") & " vols, " & FORMAT([@r], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: 1c9029e0-b2ed-43b9-8923-ed2d752fa9fa
+
+	/// Jour avec le plus d'annulations
+	measure 'Texte jour le plus annulé' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_date'[full_date]), [Vols programmés] > 0), "@v", [Cancelled Flights] + 0, "@n", [Cancelled Flights] + 0, "@r", [Cancel Rate %] + 0) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), FORMAT('flights_dw dim_date'[full_date], "d mmmm") & " (" & FORMAT([@n], "#,0") & " vols, " & FORMAT([@r], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: f528ce9e-d9e1-4ffc-8dfa-fc9055511aa0
+
+	/// Compagnie au taux d'annulation le plus élevé
+	measure 'Texte compagnie taux d''annulation' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airline'[airline_name]), [Vols programmés] > 0), "@v", [Cancel Rate %] + 0, "@n", [Cancelled Flights] + 0, "@r", [Cancel Rate %] + 0) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_airline'[airline_name] & " (" & FORMAT([@r], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: 55ede6c9-3d3e-4336-90a0-aa7b7a3da824
+
+	/// Aéroport d'origine avec le plus d'annulations
+	measure 'Texte aéroport annulations' = VAR s = ADDCOLUMNS(FILTER(VALUES('flights_dw dim_airport'[airport_code]), [Vols programmés] > 0), "@v", [Cancelled Flights] + 0, "@n", [Cancelled Flights] + 0, "@r", [Cancel Rate %] + 0) RETURN CONCATENATEX(TOPN(1, s, [@v], DESC), 'flights_dw dim_airport'[airport_code] & " (" & FORMAT([@n], "#,0") & " vols, " & FORMAT([@r], "0.0%") & ")", ", ")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: c13c8caf-66fa-4a57-9614-5e512cbaa6d3
+
+	/// Annulations pour motif de sécurité, trop peu nombreuses pour être visibles sur l'anneau
+	measure 'Texte Sécurité' = VAR n = CALCULATE([Cancelled Flights], ALLSELECTED('flights_dw dim_cancel_reason'), 'flights_dw dim_cancel_reason'[Motif] = "Sécurité") + 0 VAR t = CALCULATE([Cancelled Flights], ALLSELECTED('flights_dw dim_cancel_reason')) RETURN (FORMAT(n, "#,0") & " vols (" & FORMAT(DIVIDE(n, t), "0.00%") & ")")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: 58948abe-6f77-4d5b-8e71-f00b6477d1f8
+
+	/// Part du motif ; le format n'affiche rien sous 0,5 %, pour ne pas étiqueter une part invisible
+	measure 'Part du motif (anneau)' = [Part du motif]
+		dataType: double
+		displayFolder: Annulations
+		lineageTag: f3534d28-a4bc-4731-a4e5-12b1d9425b93
+
+		formatStringDefinition = IF([Part du motif] < 0.005, UNICHAR(34) & UNICHAR(34), "0.0%")
+
+	/// 1 000 vols par an, réduit à proportion des vols affichés quand un filtre est actif, 20 au minimum
+	measure 'Seuil vols route' = VAR part = DIVIDE(CALCULATE([Total Flights], REMOVEFILTERS('Routes'), REMOVEFILTERS('Tranches distance')), CALCULATE([Total Flights], REMOVEFILTERS())) RETURN MAX(20, ROUND(1000 * part, 0))
+		dataType: double
+		formatString: #,0
+		displayFolder: Routes
+		lineageTag: aff5a160-e083-48f1-954f-4d6fcf6a512d
+
+	/// 1 si la route atteint le seuil de vols
+	measure 'Route retenue' = IF([Total Flights] >= [Seuil vols route], 1)
+		dataType: int64
+		formatString: 0
+		displayFolder: Routes
+		lineageTag: a74bd2d9-0de8-46f3-b805-bf2fe4fcc272
+
+	/// Classement des routes par retard moyen, routes sous le seuil en dernier
+	measure 'Tri retard route' = IF([Total Flights] >= [Seuil vols route], [Avg Arrival Delay], -9999)
+		dataType: double
+		formatString: 0.0
+		displayFolder: Routes
+		lineageTag: 0b41fc40-7d59-4fe1-9c37-0b9d257f34e7
+
+	/// Distance de vol en km (source en miles)
+	measure 'Distance moyenne (km)' = AVERAGE('flights_dw fact_flight_performance'[distance]) * 1.609344
+		dataType: double
+		formatString: #,0
+		displayFolder: Routes
+		lineageTag: d3eb3ae2-8e4a-4717-9d8e-dd4a00ad21ea
+
+	/// Routes au-dessus du seuil de vols
+	measure 'Nombre de routes' = VAR s = [Seuil vols route] RETURN COUNTROWS(FILTER(VALUES('Routes'[Clé route]), [Total Flights] >= s))
+		dataType: int64
+		formatString: #,0
+		displayFolder: Routes
+		lineageTag: 60a61ee9-ee4f-4cc8-9c8e-e947997a3157
+
+	/// Route avec le plus de vols
+	measure 'Route la plus fréquentée' = VAR t = TOPN(1, ADDCOLUMNS(FILTER(VALUES('Routes'[Route]), [Total Flights] > 0), "@v", [Total Flights]), [@v], DESC, 'Routes'[Route], ASC) RETURN CONCATENATEX(t, 'Routes'[Route], ", ")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: de343810-3a42-4fa3-8a1b-1925d77b64f4
+
+	/// Route au retard moyen à l'arrivée le plus élevé, au-dessus du seuil
+	measure 'Route la plus en retard' = VAR s = [Seuil vols route] VAR t = TOPN(1, ADDCOLUMNS(FILTER(VALUES('Routes'[Route]), [Total Flights] >= s), "@v", [Avg Arrival Delay]), [@v], DESC, 'Routes'[Route], ASC) RETURN CONCATENATEX(t, 'Routes'[Route], ", ")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: 2a8f7072-eb9d-4113-9ff0-3f758f16e444
+
+	/// Seuil appliqué
+	measure 'Sous-titre nombre de routes' = ("d'au moins " & FORMAT([Seuil vols route], "#,0") & " vols")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: d1206c7b-5f23-46a5-bfd7-591d9ee77496
+
+	/// Vols de la route la plus fréquentée
+	measure 'Sous-titre route fréquentée' = VAR t = TOPN(1, ADDCOLUMNS(FILTER(VALUES('Routes'[Route]), [Total Flights] > 0), "@v", [Total Flights]), [@v], DESC, 'Routes'[Route], ASC) RETURN (FORMAT(MAXX(t, [@v]), "#,0") & " vols")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: 4ff23498-353e-4e5c-9cbd-67354f2b5419
+
+	/// Retard moyen de la route la plus en retard
+	measure 'Sous-titre route en retard' = VAR s = [Seuil vols route] VAR t = TOPN(1, ADDCOLUMNS(FILTER(VALUES('Routes'[Route]), [Total Flights] >= s), "@v", [Avg Arrival Delay]), [@v], DESC, 'Routes'[Route], ASC) RETURN (FORMAT(MAXX(t, [@v]), "0.0") & " min en moyenne")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: 408cb573-8043-4cfe-9d9e-7791d9b3974f
+
+	/// Seuil appliqué au tableau
+	measure 'Sous-titre table routes' = ("top 10 par retard moyen à l'arrivée · routes d'au moins " & FORMAT([Seuil vols route], "#,0") & " vols")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: 1d64aa65-51d9-403b-8f15-01fa30dcfc97
+
+	/// Titre de l'info-bulle par aéroport
+	measure 'Titre aéroport' = VAR c = SELECTEDVALUE('flights_dw dim_airport'[airport_code]) RETURN IF(ISBLANK(c), "Tous les aéroports", c & " · " & SELECTEDVALUE('flights_dw dim_airport'[city]) & " (" & SELECTEDVALUE('flights_dw dim_airport'[state]) & ")")
+		dataType: string
+		displayFolder: Routes
+		lineageTag: 4e79e338-de00-4566-a78a-64fe30d640aa
+
+	/// Premier motif d'annulation, sans la part
+	measure 'Motif principal annulation' = VAR s = ADDCOLUMNS(VALUES('flights_dw dim_cancel_reason'[Motif]), "@v", [Cancelled Flights]) RETURN IF([Cancelled Flights] > 0, CONCATENATEX(TOPN(1, FILTER(s, [@v] > 0), [@v], DESC), 'flights_dw dim_cancel_reason'[Motif], ", "), "aucun")
+		dataType: string
+		displayFolder: Annulations
+		lineageTag: ad65c833-bbef-49ba-b96a-b0084b652273
+
+	/// Vols d'octobre à décembre dont le risque a été prédit (opérés, non déroutés)
+	measure 'Vols évalués' = COUNTROWS('flights_dw fact_delay_prediction')
+		dataType: int64
+		formatString: #,0
+		displayFolder: Risque de retard
+		lineageTag: b8c45531-d171-4fd4-86e3-1619bebac5d0
+
+	/// Probabilité moyenne, prédite avant le départ, d'arriver avec 15 min de retard ou plus
+	measure 'Risque prédit moyen' = AVERAGE('flights_dw fact_delay_prediction'[delay_probability])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Risque de retard
+		lineageTag: 2495f882-5033-44ef-bc4a-d33941db02c6
+
+	/// Part des vols évalués réellement arrivés avec 15 min de retard ou plus
+	measure 'Retard observé' = AVERAGE('flights_dw fact_delay_prediction'[is_delayed_15])
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Risque de retard
+		lineageTag: 34ef4bb2-6deb-4e61-a98a-77bf6d0a8126
+
+	/// Vols évalués dont le risque prédit atteint 25 %
+	measure 'Vols à risque élevé' = CALCULATE([Vols évalués], KEEPFILTERS('flights_dw fact_delay_prediction'[risk_class] = "Élevé"))
+		dataType: int64
+		formatString: #,0
+		displayFolder: Risque de retard
+		lineageTag: b706fe3d-5392-4dad-b31f-d3c341281182
+
+	/// Part de la classe de risque dans les vols évalués
+	measure 'Part des vols évalués' = DIVIDE([Vols évalués], CALCULATE([Vols évalués], ALLSELECTED('flights_dw fact_delay_prediction'[risk_class], 'flights_dw fact_delay_prediction'[risk_order])))
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Risque de retard
+		lineageTag: 65e45519-b28e-4c14-a632-c0d03309972f
+
+	/// Seuils des classes, ou message si le mois filtré n'a pas de prédiction
+	measure 'Sous-titre classes de risque' = IF([Vols évalués] > 0, "risque prédit avant le départ : Faible < 16,7 % · Moyen 16,7 à 25 % · Élevé ≥ 25 %", "aucune prédiction pour ce mois : choisissez octobre, novembre ou décembre")
+		dataType: string
+		displayFolder: Risque de retard
+		lineageTag: b93f23ff-2d32-49b8-9ed9-1165a4d449c3
+
+	/// Part des vols à risque élevé
+	measure 'Sous-titre risque élevé' = IF([Vols évalués] > 0, FORMAT(DIVIDE([Vols à risque élevé] + 0, [Vols évalués]), "0.0%") & " des vols", "-")
+		dataType: string
+		displayFolder: Risque de retard
+		lineageTag: 95d9c68e-e3f5-4105-a806-7861b31216aa
+
+	/// 1 pour les 10 aéroports les plus à risque parmi les 50 plus fréquentés de la sélection
+	measure 'Aéroport à risque retenu' = VAR a = CALCULATETABLE(ADDCOLUMNS(VALUES('flights_dw dim_airport'[airport_code]), "@n", [Vols évalués], "@r", [Risque prédit moyen]), ALLSELECTED('flights_dw dim_airport')) VAR gros = TOPN(50, FILTER(a, [@n] > 0), [@n], DESC) VAR t = TOPN(10, gros, [@r], DESC) RETURN IF(SELECTEDVALUE('flights_dw dim_airport'[airport_code]) IN SELECTCOLUMNS(t, "c", 'flights_dw dim_airport'[airport_code]), 1)
+		dataType: int64
+		formatString: 0
+		displayFolder: Risque de retard
+		lineageTag: 5a02809d-10ad-465c-bf2d-c7321b482942
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: fbc7cf90-aa63-4dd1-8d36-bc15fdc50498
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column scheduled_dep_time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 4a410e84-d9e4-426f-9e44-55d5ebfc2de4
+		summarizeBy: none
+		sourceColumn: scheduled_dep_time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column airline_key
+		dataType: int64
+		formatString: 0
+		lineageTag: c4f6810d-a256-4c3e-b6bf-85e7ea8e858b
+		summarizeBy: none
+		sourceColumn: airline_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 11300484-1190-4cd6-884b-3a484cd07667
+		summarizeBy: sum
+		sourceColumn: origin_airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: eb00ad9f-dc9f-452a-bae0-8e75f0588b55
+		summarizeBy: none
+		sourceColumn: dest_airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column aircraft_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 287a3c95-045d-48fe-b747-676dd37424d4
+		summarizeBy: none
+		sourceColumn: aircraft_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_delay
+		dataType: int64
+		formatString: 0
+		lineageTag: e16d5064-03bd-4fc4-96eb-676e313cd907
+		summarizeBy: sum
+		sourceColumn: departure_delay
+
+		annotation SummarizationSetBy = Automatic
+
+	column arrival_delay
+		dataType: int64
+		formatString: 0
+		lineageTag: de59e32e-f17f-4963-a92f-41be16d069ad
+		summarizeBy: sum
+		sourceColumn: arrival_delay
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_out
+		dataType: int64
+		formatString: 0
+		lineageTag: 58e2661c-85fd-4131-a1d2-18fef37f8469
+		summarizeBy: sum
+		sourceColumn: taxi_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column taxi_in
+		dataType: int64
+		formatString: 0
+		lineageTag: 53e14d5f-b084-4544-b54b-8517e621f8de
+		summarizeBy: sum
+		sourceColumn: taxi_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column scheduled_time
+		dataType: int64
+		formatString: 0
+		lineageTag: 9524b762-daa2-46a2-8c97-4ad31093836b
+		summarizeBy: sum
+		sourceColumn: scheduled_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance
+		dataType: int64
+		formatString: 0
+		lineageTag: 7cb3f188-b9f5-44dc-9039-c2a5c25a4b87
+		summarizeBy: sum
+		sourceColumn: distance
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_diverted
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: aea33910-fc34-48a7-88e1-24c3ad73758a
+		summarizeBy: none
+		sourceColumn: is_diverted
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_delayed_15
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 7a97603e-fb3b-4261-975f-786ada7e3bb6
+		summarizeBy: none
+		sourceColumn: is_delayed_15
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_on_time
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a783e611-79ee-4bd8-bd07-877d65f80055
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column flight_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 2ab916d5-34c7-4c9a-95cf-c3233c846cf8
+		summarizeBy: sum
+		sourceColumn: flight_count
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Tranche de retard à l'arrivée (borne basse incluse : 15 min = 15-30, comme is_delayed_15)
+	column 'Tranche retard' = SWITCH(TRUE(), 'flights_dw fact_flight_performance'[is_diverted] || ISBLANK('flights_dw fact_flight_performance'[arrival_delay]), "Dérouté", 'flights_dw fact_flight_performance'[arrival_delay] < 0, "En avance", 'flights_dw fact_flight_performance'[arrival_delay] < 15, "0-15 min", 'flights_dw fact_flight_performance'[arrival_delay] < 30, "15-30 min", 'flights_dw fact_flight_performance'[arrival_delay] < 60, "30-60 min", "60+ min")
+		dataType: string
+		lineageTag: 7dd0dd31-fcda-4797-91f2-89ba564a31e6
+		summarizeBy: none
+		sortByColumn: 'Tranche retard ordre'
+
+	/// Ordre de tri de Tranche retard
+	column 'Tranche retard ordre' = SWITCH(TRUE(), 'flights_dw fact_flight_performance'[is_diverted] || ISBLANK('flights_dw fact_flight_performance'[arrival_delay]), 6, 'flights_dw fact_flight_performance'[arrival_delay] < 0, 1, 'flights_dw fact_flight_performance'[arrival_delay] < 15, 2, 'flights_dw fact_flight_performance'[arrival_delay] < 30, 3, 'flights_dw fact_flight_performance'[arrival_delay] < 60, 4, 5)
+		dataType: int64
+		isHidden
+		lineageTag: e363767c-2c4d-42c4-aae6-9b5c5556f73d
+		summarizeBy: none
+
+	/// Aéroport origine * 10000 + aéroport destination
+	column 'Clé route' = 'flights_dw fact_flight_performance'[origin_airport_key] * 10000 + 'flights_dw fact_flight_performance'[dest_airport_key]
+		dataType: int64
+		isHidden
+		lineageTag: 8b84b1cf-e18c-48ac-9aad-db9915aacef1
+		summarizeBy: none
+
+	/// Tranche de distance (la distance source est en miles, convertie en km)
+	column 'Clé distance' = VAR d = 'flights_dw fact_flight_performance'[distance] * 1.609344 RETURN SWITCH(TRUE(), d < 500, 1, d < 1000, 2, d <= 2000, 3, 4)
+		dataType: int64
+		isHidden
+		lineageTag: 3c46afd9-d9fc-49f9-8288-e19be43bf512
+		summarizeBy: none
+
+	partition 'flights_dw fact_flight_performance' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "fact_flight_performance"]}[Data],
+				  #"Colonnes supprimées" = Table.RemoveColumns(#"Navigation 1", {"flight_id", "flight_number", "elapsed_time", "air_time"})
+				in
+				  #"Colonnes supprimées"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,110 @@
+table 'flights_dw fact_cancellations'
+	lineageTag: 06a00814-6ca7-436a-a847-36b705667457
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 295c692d-2fbb-432f-b977-1087f9654397
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column scheduled_dep_time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 4d5f62a4-5337-4c05-8295-986d0ddd110d
+		summarizeBy: none
+		sourceColumn: scheduled_dep_time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column airline_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 2d6e4fc7-f3a8-4c37-aa56-b6342c61789f
+		summarizeBy: none
+		sourceColumn: airline_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 05baab2f-7a32-4963-b84c-0f47655e65c2
+		summarizeBy: sum
+		sourceColumn: origin_airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 63a9bddf-7937-48db-8be6-0264fa557a28
+		summarizeBy: none
+		sourceColumn: dest_airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column aircraft_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 72a1d08a-ab51-482e-8bbc-702869a6d7ef
+		summarizeBy: none
+		sourceColumn: aircraft_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column cancel_reason_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 0c36fe9a-1d71-45f6-9d8f-02f14e33e270
+		summarizeBy: none
+		sourceColumn: cancel_reason_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance
+		dataType: int64
+		formatString: 0
+		lineageTag: fc97c7f6-f29f-4888-9402-4582772aec0a
+		summarizeBy: sum
+		sourceColumn: distance
+
+		annotation SummarizationSetBy = Automatic
+
+	column cancelled_count
+		dataType: int64
+		formatString: 0
+		lineageTag: e96bfdce-765c-4078-8c21-a1f0a542f68c
+		summarizeBy: sum
+		sourceColumn: cancelled_count
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Aéroport origine * 10000 + aéroport destination
+	column 'Clé route' = 'flights_dw fact_cancellations'[origin_airport_key] * 10000 + 'flights_dw fact_cancellations'[dest_airport_key]
+		dataType: int64
+		isHidden
+		lineageTag: 292f626a-fd75-40d2-86d5-76b4bf641242
+		summarizeBy: none
+
+	/// Tranche de distance (la distance source est en miles, convertie en km)
+	column 'Clé distance' = VAR d = 'flights_dw fact_cancellations'[distance] * 1.609344 RETURN SWITCH(TRUE(), d < 500, 1, d < 1000, 2, d <= 2000, 3, 4)
+		dataType: int64
+		isHidden
+		lineageTag: 549dac4a-1c49-49d9-82bc-de6677e80a11
+		summarizeBy: none
+
+	partition 'flights_dw fact_cancellations' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "fact_cancellations"]}[Data],
+				  #"Colonnes supprimées" = Table.RemoveColumns(#"Navigation 1", {"flight_id", "flight_number"})
+				in
+				  #"Colonnes supprimées"
+
+	annotation PBI_ResultType = Table
+

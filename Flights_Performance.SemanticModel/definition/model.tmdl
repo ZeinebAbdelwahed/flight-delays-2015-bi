@@ -1,0 +1,33 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-150
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["flights_dw dim_aircraft","flights_dw dim_airline","flights_dw dim_airport","flights_dw dim_cancel_reason","flights_dw dim_date","flights_dw dim_delay_cause","flights_dw dim_time","flights_dw fact_cancellations","flights_dw fact_delay_causes","flights_dw fact_flight_performance"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
+
+ref table 'flights_dw dim_aircraft'
+ref table 'flights_dw dim_airline'
+ref table 'flights_dw dim_airport'
+ref table 'flights_dw dim_cancel_reason'
+ref table 'flights_dw dim_date'
+ref table 'flights_dw dim_delay_cause'
+ref table 'flights_dw dim_time'
+ref table 'flights_dw fact_cancellations'
+ref table 'flights_dw fact_delay_causes'
+ref table 'flights_dw fact_flight_performance'
+ref table 'flights_dw dim_airport_dest'
+ref table 'Cascade causes'
+ref table Routes
+ref table 'Tranches distance'
+ref table 'flights_dw fact_delay_prediction'
+
+ref cultureInfo fr-FR
+

@@ -1,0 +1,87 @@
+table 'flights_dw fact_delay_causes'
+	lineageTag: 60fc4d97-63e7-493b-853c-8b3ad95695ea
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3e454b18-cccb-41a8-a5a7-71c8ca0b54fc
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column scheduled_dep_time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 6e40367f-6ea9-4d87-b8ea-e35c624d395a
+		summarizeBy: none
+		sourceColumn: scheduled_dep_time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column airline_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 4fee540f-7052-4bbe-839f-f25bfadc7ac8
+		summarizeBy: none
+		sourceColumn: airline_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 601aab2a-7cae-49d0-89c2-4fe825569bb2
+		summarizeBy: sum
+		sourceColumn: origin_airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_airport_key
+		dataType: int64
+		formatString: 0
+		lineageTag: d257db08-6c5a-492f-92ed-34cd2b39b729
+		summarizeBy: none
+		sourceColumn: dest_airport_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column aircraft_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 512f13f8-c056-462f-87c7-e72f6862cf51
+		summarizeBy: none
+		sourceColumn: aircraft_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column delay_cause_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 9f97b886-4414-4699-8b89-3a32f0e33a55
+		summarizeBy: none
+		sourceColumn: delay_cause_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column delay_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f564400-c6dd-4802-9bc2-b5238ad2a2db
+		summarizeBy: sum
+		sourceColumn: delay_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'flights_dw fact_delay_causes' = m
+		mode: import
+		source =
+				let
+				  Source = MySQL.Database("localhost:3306", "flights_dw"),
+				  #"Navigation 1" = Source{[Schema = "flights_dw", Item = "fact_delay_causes"]}[Data],
+				  #"Colonnes supprimées" = Table.RemoveColumns(#"Navigation 1", {"flight_id", "delay_fact_id"})
+				in
+				  #"Colonnes supprimées"
+
+	annotation PBI_ResultType = Table
+
