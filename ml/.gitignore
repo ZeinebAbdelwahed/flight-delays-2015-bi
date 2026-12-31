@@ -1,0 +1,5 @@
+.env
+data/
+models/*
+!models/*.json
+__pycache__/

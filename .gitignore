@@ -1,0 +1,17 @@
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# secrets
+.env
+# données, modèles entraînés et gros fichiers
+*.pbix
+*.abf
+*.parquet
+*.joblib
+*.zip
+*.sql.gz
+ml/data/
+# temporaires
+__pycache__/
+*.tmp
+~$*
