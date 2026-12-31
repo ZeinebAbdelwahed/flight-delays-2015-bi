@@ -28,7 +28,7 @@ items.append(visual("v2perf000playscatter", "scatterChart", (1204, TOP, 694, H),
      "categoryAxis": [props(show=True, showAxisTitle=True, titleText="Retard moyen au départ (min)", start=-3.0, end=37.0)],
      "valueAxis": [props(show=True, showAxisTitle=True, titleText="Retard moyen à l'arrivée (min)", start=-6.0, end=37.0)]},
     head("Compagnies : retard au départ et à l'arrivée", "taille = vols · lecture = mois par mois · codes : voir le tableau")))
-# Diagnostic, row 2: AI visuals
+# Diagnostic, row 2: decomposition tree + risk index
 items.append(visual("v2perf000decomptree0", "decompositionTreeVisual", (184, LOW, 930, H), 1200,
     {"Analyze": [M("Delay Rate %")], "ExplainBy": [C(AL, "airline_name", "Compagnie"), C(AP, "airport_code", "Aéroport"), C(DT, "hour", "Heure")]},
     {"dataBars": [props(dataBarColor=RED, positiveBarColor=RED, dataBarBackgroundColor="#EDF1F5", dataBarScalingType="levelMaximum")], "tree": [props(accentColor=NAVY, density="dense", effectiveBarsPerLevel=4)]},
@@ -37,15 +37,23 @@ L = lambda v: [{"Literal": {"Value": v}}]
 lev = lambda t, c: {"queryRefs": [f"{t}.{c}"], "isCollapsed": True, "identityKeys": [fld("Column", t, c)], "isPinned": True}
 items[-1]["visual"]["expansionStates"] = [{"roles": ["ExplainBy"], "levels": [lev(AL, "airline_name"), lev(AP, "airport_code"), lev(DT, "hour")],
     "root": {"isToggled": True, "children": [{"identityValues": L("'Spirit Air Lines'"), "isToggled": True, "children": [{"identityValues": L(f"'{TREE_AIRPORT}'"), "isToggled": True}]}]}}]
-nodiv = [{"name": "v2perfnodiverted0000", "field": fld("Column", F, "is_diverted"), "type": "Categorical",
-          "filter": {"Version": 2, "From": [{"Name": "f", "Entity": F, "Type": 0}],
-                     "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "f"}}, "Property": "is_diverted"}}], "Values": [[{"Literal": {"Value": "false"}}]]}}}]}}]
-items.append(visual("v2perf000influencers", "keyDriversVisual", (1134, LOW, 764, H), 1300,
-    {"Target": [C(F, "is_delayed_15", "Retard de 15+ min")],
-     "ExplainBy": [C(AL, "airline_name", "Compagnie"), C(DT, "period", "Moment"), C(D, "month_name", "Mois"), C(D, "day_name", "Jour")]},
-    {"keyDrivers": [props(selectedAnalysis="keyInfluencers", targetValue=True)],
-     "keyInfluencersVisual": [props(primaryColor=RED, primaryFontColor="#FFFFFF", secondaryColor=NAVY, secondaryFontColor="#FFFFFF", canvasColor="#FFFFFF", fontColor="#263B59")]},
-    head("Qu'est-ce qui met un vol en retard ?", "facteurs qui augmentent le risque de 15 min de retard ou plus (hors vols déroutés)"), filters=nodiv))
+# Risk index: the 10 worst segments (standard visual: key influencers do not work with "Publish to web")
+FA = "Facteurs de risque"
+srcf = lambda k, a, c: {k: {"Expression": {"SourceRef": {"Source": a}}, "Property": c}}
+worst = [{"name": "v2diagworstsegments0", "field": fld("Column", FA, "Segment"), "type": "TopN",
+          "filter": {"Version": 2, "From": [
+              {"Name": "subquery", "Type": 2, "Expression": {"Subquery": {"Query": {"Version": 2, "From": [{"Name": "z", "Entity": FA, "Type": 0}, {"Name": "f", "Entity": F, "Type": 0}],
+                  "Select": [{**srcf("Column", "z", "Segment"), "Name": "field"}], "OrderBy": [{"Direction": 2, "Expression": srcf("Measure", "f", "Indice de risque")}], "Top": 10}}}},
+              {"Name": "z", "Entity": FA, "Type": 0}],
+              "Where": [{"Condition": {"In": {"Expressions": [srcf("Column", "z", "Segment")], "Table": {"SourceRef": {"Source": "subquery"}}}}}]}}]
+items.append(visual("v2diag000riskindex00", "columnChart", (1134, LOW, 764, H), 1300,
+    {"Category": [C(FA, "Segment")], "Y": [M("Indice de risque")]},
+    {"categoryAxis": [props(show=True, innerPadding=25.0, fontSize=9.0, **noax)], "valueAxis": [props(show=False, gridlineShow=False, start=0.0, **noax)],
+     "labels": [props(show=True, fontSize=10.0, bold=True, labelPrecision=2, labelPosition="OutsideEnd", color=NAVY)],
+     "dataPoint": [props(fill=RED), {"properties": {"fill": color(mexpr("Couleur indice de risque"))}, "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}],
+     "y1AxisReferenceLine": [props({"id": "1"}, show=True, displayName="moyenne", value=1.0, lineColor=NAVY, style="dashed", transparency=0.0, position="front",
+                                   dataLabelShow=True, dataLabelText="Name", dataLabelColor=NAVY, dataLabelHorizontalPosition="right", dataLabelBackgroundShow=True, dataLabelBackgroundColor="#FFFFFF", dataLabelBackgroundTransparency=0.0, dataLabelVerticalPosition="under")]},
+    head("Quels facteurs augmentent le risque de retard ?", "1,5 = 50 % de risque en plus que la moyenne"), sort=(fld("Measure", F, "Indice de risque"), "Descending"), filters=worst))
 # Histogram (Diagnostic), treemap (Compagnies)
 tr = lambda v: {"data": [{"scopeId": {"Comparison": {"ComparisonKind": 0, "Left": fld("Column", F, "Tranche retard"), "Right": {"Literal": {"Value": f"'{v}'"}}}}}]}
 every = lambda m=None: {"data": [{"dataViewWildcard": {"matchingOption": 1}}], **({"metadata": m} if m else {})}
@@ -103,16 +111,16 @@ q["query"]["queryState"]["Data"]["projections"] = [have[k] for k in KPI]
 q["objects"]["value"] = [o for o in q["objects"].get("value", []) if o.get("selector", {}).get("metadata") != ref("Diverted Flights")] + [props(ref("Diverted Flights"), labelDisplayUnits=1.0)]
 dump(cv, cp); rail(P, "4c8c858d2d359debf002", 744)
 # Split: these five visuals answer "why and when"
-moved = ["v2perf000histogram00", "v2perf000hourcombo00", "v2perf000airporttab0", "v2perf000decomptree0", "v2perf000influencers"]
+moved = ["v2perf000histogram00", "v2perf000hourcombo00", "v2perf000airporttab0", "v2perf000decomptree0", "v2diag000riskindex00"]
 diag = [v for v in items if v["name"] in moved]; items = [v for v in items if v["name"] not in moved]
 for v in diag: v["name"] = v["name"].replace("v2perf", "v2diag")
-write(P, items, moved + ["v218392fkpisub000000", "v218392fkpisub000001"])
+write(P, items, moved + ["v2perf000influencers"] + ["v218392fkpisub000000", "v218392fkpisub000001"])
 # Diagnostic takes its banner, navigation, slicers (same sync groups) and KPI rail from Compagnies
 CHROME = {"083f53427dd4d89ee6e3": "v2diag000banner00000", "0c99fb2c3bbf2a5db4a1": "v2diag000navigator00", "a0d3cfcce25e016e4c86": "v2diag000bannerback0",
           "b5ebe7f354a9c0921d53": "v2diag000slicerairl0", "79d035441cb2d953b532": "v2diag000slicermonth", "4c8c858d2d359debf002": "v2diag000kpirail0000"}
 for old, new in CHROME.items():
     v = json.load(open(os.path.join(base, "visuals", old, "visual.json"), encoding="utf-8-sig")); v["name"] = new; diag.append(v)
-write(DIAG, diag)
+write(DIAG, diag, ["v2diag000influencers"])
 g = json.load(open(os.path.join(base, "page.json"), encoding="utf-8-sig")); g.update(displayOption="FitToPage", height=HEIGHT); dump(g, os.path.join(base, "page.json"))
 dump({**g, "name": DIAG, "displayName": "Diagnostic"}, os.path.join(ROOT, DIAG, "page.json"))
 pp = os.path.join(ROOT, "pages.json"); o = json.load(open(pp, encoding="utf-8-sig"))

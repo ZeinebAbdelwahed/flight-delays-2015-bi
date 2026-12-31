@@ -1,0 +1,20 @@
+/// Segments comparés à la moyenne : moment de la journée, compagnie, mois, jour de la semaine
+table 'Facteurs de risque'
+	lineageTag: d1048513-56bb-4451-99d3-651a0fc8dbd8
+
+	column Facteur
+		dataType: string
+		lineageTag: 4ede4015-ae56-4ca6-abe8-bcfb070586dc
+		summarizeBy: none
+		sourceColumn: [Facteur]
+
+	column Segment
+		dataType: string
+		lineageTag: 58816178-fa1f-486f-bcf9-ab5cc99aabfb
+		summarizeBy: none
+		sourceColumn: [Segment]
+
+	partition 'Facteurs de risque' = calculated
+		mode: import
+		source = UNION(SELECTCOLUMNS(DISTINCT('flights_dw dim_time'[period]), "Facteur", "Moment de la journée", "Segment", 'flights_dw dim_time'[period]), SELECTCOLUMNS(CALCULATETABLE(DISTINCT('flights_dw dim_airline'[airline_name]), 'flights_dw dim_airline'[airline_key] <> 0), "Facteur", "Compagnie", "Segment", 'flights_dw dim_airline'[airline_name]), SELECTCOLUMNS(DISTINCT('flights_dw dim_date'[month_name]), "Facteur", "Mois", "Segment", 'flights_dw dim_date'[month_name]), SELECTCOLUMNS(DISTINCT('flights_dw dim_date'[day_name]), "Facteur", "Jour de la semaine", "Segment", 'flights_dw dim_date'[day_name]))
+

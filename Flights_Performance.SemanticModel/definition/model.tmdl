@@ -28,6 +28,7 @@ ref table 'Cascade causes'
 ref table Routes
 ref table 'Tranches distance'
 ref table 'flights_dw fact_delay_prediction'
+ref table 'Facteurs de risque'
 
 ref cultureInfo fr-FR
 
